@@ -39,7 +39,10 @@ class TransferRecordingTest {
         val sent = mutableListOf<PendingTransaction>()
         var gate: CompletableDeferred<Unit>? = null
         override suspend fun profile() = RepositoryResult.Success(profile)
-        override suspend fun confirmZone(owner: OwnerId, zone: String) = RepositoryResult.Success(zone)
+        override suspend fun confirmZone(owner: OwnerId, zone: String): RepositoryResult<String> {
+            profile = profile.copy(timeZone = zone)
+            return RepositoryResult.Success(zone)
+        }
         override suspend fun accounts(owner: OwnerId): RepositoryResult<List<Account>> =
             if (accountsUnavailable) RepositoryResult.Failure(ApiFailure.Network) else RepositoryResult.Success(accounts)
         override suspend fun create(pending: PendingTransaction): RepositoryResult<Unit> {
@@ -50,6 +53,20 @@ class TransferRecordingTest {
     }
     private fun flow(backend: Backend, store: Store) = RecordingSession(backend, store,
         { RepositoryResult.Success(emptyList()) }, { IdempotencyKey("transfer-original-key") }, { "2026-11-09" })
+
+    @Test fun transferEntryRetainsItsIntentOnReloadAndDoesNotChangeNormalEntry() = runTest {
+        val backend = Backend(); val store = Store(); val flow = flow(backend, store)
+        flow.beginTransfer()
+        assertEquals(TransactionKind.TRANSFER, flow.state.value.form.kind)
+        assertNull(flow.state.value.form.accountId)
+        flow.retryLoad()
+        assertEquals(TransactionKind.TRANSFER, flow.state.value.form.kind)
+        flow.begin(source)
+        assertEquals(TransactionKind.EXPENSE, flow.state.value.form.kind)
+        assertEquals(source.id, flow.state.value.form.accountId)
+        assertTrue(backend.sent.isEmpty())
+        assertNull(store.encoded)
+    }
 
     @Test fun transferRequiresExplicitReviewAndSavesActualAmountsNotTheQuote() = runTest {
         val backend = Backend(); val store = Store(); val flow = flow(backend, store)
@@ -220,5 +237,35 @@ class TransferRecordingTest {
         backend.accounts = listOf(source, destination.copy(ownerId = OwnerId(0, 99)))
         val foreign = flow(backend, Store()); foreign.begin(); assertEquals(RecordingStage.Failed, foreign.state.value.stage)
         assertTrue(backend.sent.isEmpty())
+    }
+
+    @Test fun transferStartPreservesZoneAndCannotOverrideUncertainExpense() = runTest {
+        val backend = Backend()
+        val store = Store()
+        backend.profile = backend.profile.copy(timeZone = null)
+        val first = flow(backend, store)
+        first.beginTransfer()
+        assertEquals(RecordingStage.Blocked, first.state.value.stage)
+        first.confirmZone("Europe/Stockholm")
+        assertEquals(RecordingStage.Form, first.state.value.stage)
+        assertEquals(TransactionKind.TRANSFER, first.state.value.form.kind)
+        assertNull(store.encoded)
+        assertTrue(backend.sent.isEmpty())
+        first.cancel()
+        first.begin(source)
+        first.update(TransactionForm(TransactionKind.EXPENSE, "12.34", Currency.SEK, "2026-11-09", source.id))
+        first.review()
+        backend.result = RepositoryResult.Failure(ApiFailure.Timeout)
+        first.save()
+        val before = assertNotNull(store.encoded)
+        val restored = flow(backend, store)
+        restored.beginTransfer()
+        assertEquals(RecordingStage.Uncertain, restored.state.value.stage)
+        assertEquals(TransactionKind.EXPENSE, restored.state.value.form.kind)
+        assertEquals("12.34", restored.state.value.form.amount)
+        assertEquals(source.id, restored.state.value.form.accountId)
+        restored.cancel()
+        assertEquals(before, store.encoded)
+        assertEquals(listOf(before), backend.sent.map { it.encode() })
     }
 }

@@ -18,6 +18,7 @@ import androidx.test.runner.lifecycle.Stage
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.assertion.ViewAssertions.matches
+import androidx.test.espresso.matcher.RootMatchers.isDialog
 import androidx.test.espresso.matcher.ViewMatchers.isAssignableFrom
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.withText
@@ -25,15 +26,21 @@ import org.hamcrest.Matcher
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
+// Compose and the platform picker own different windows. During the focus handoff,
+// Espresso's default root may still be the Compose activity.
+internal fun nativeDatePicker() = onView(isAssignableFrom(DatePicker::class.java)).inRoot(isDialog())
+
+internal fun nativeDateDialogButton(label: Int) = onView(withText(label)).inRoot(isDialog())
+
 internal fun ComposeContentTestRule.selectNativeDate(tag: String, year: Int, month: Int, day: Int) {
     openNativeDate(tag)
-    onView(isAssignableFrom(DatePicker::class.java)).perform(SetNativeDate(year, month - 1, day))
-    onView(withText(android.R.string.ok)).check(matches(isDisplayed())).perform(click())
+    nativeDatePicker().perform(SetNativeDate(year, month - 1, day))
+    nativeDateDialogButton(android.R.string.ok).check(matches(isDisplayed())).perform(click())
 }
 
 internal fun ComposeContentTestRule.clearNativeDate(tag: String) {
     openNativeDate(tag)
-    onView(withText("Clear")).perform(click())
+    onView(withText("Clear")).inRoot(isDialog()).perform(click())
 }
 
 private fun ComposeContentTestRule.openNativeDate(tag: String) {

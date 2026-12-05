@@ -32,7 +32,7 @@ class AccountFormLowFidelityTest {
     private var writes = 0
     private var finished = 0
 
-    private fun render(narrow: Boolean = false) {
+    private fun render(narrow: Boolean = false, fromSavings: Boolean = false) {
         val owner = OwnerId(0, 7)
         val backend = object : OnboardingBackend {
             override suspend fun profile() = RepositoryResult.Success(OnboardingProfile(owner, true, "Europe/Stockholm"))
@@ -56,8 +56,14 @@ class AccountFormLowFidelityTest {
             CompositionLocalProvider(LocalDensity provides Density(1f, if (narrow) 1.5f else 1f)) {
                 Box(Modifier.width(if (narrow) 320.dp else 390.dp).height(844.dp).testTag("account-form-preview")) {
                     CuenoraTheme(darkTheme = narrow) {
-                        AdditionalAccountHost(flow, { action -> scope.launch { action() } }, { finished++ }) { add, enabled ->
-                            CuenoraAction("Add account", add, Modifier.testTag("synthetic-add"), busy = !enabled)
+                        if (fromSavings) {
+                            AccountCreationHost(flow, { action -> scope.launch { action() } }, { finished++ }, backLabel = "Savings") { add, enabled ->
+                                CuenoraAction("Add savings account", { add(AccountType.SAVINGS) }, Modifier.testTag("synthetic-add"), busy = !enabled)
+                            }
+                        } else {
+                            AdditionalAccountHost(flow, { action -> scope.launch { action() } }, { finished++ }) { add, enabled ->
+                                CuenoraAction("Add account", add, Modifier.testTag("synthetic-add"), busy = !enabled)
+                            }
                         }
                     }
                 }
@@ -65,6 +71,17 @@ class AccountFormLowFidelityTest {
         }
         compose.onNodeWithTag("synthetic-add").performClick()
         compose.onNodeWithTag("account-name").assertExists()
+    }
+
+    @Test fun savingsEntryLabelsTheDestinationAndDiscardReturnsWithoutPosting() {
+        render(fromSavings = true)
+        compose.onNodeWithTag("account-type-selector").assertTextContains("Savings")
+        compose.onNodeWithContentDescription("Back to Savings").assertIsDisplayed().performClick()
+        compose.onNodeWithText("Discard", useUnmergedTree = true).performClick()
+        compose.onNodeWithTag("additional-account-screen").assertDoesNotExist()
+        compose.onNodeWithTag("synthetic-add").assertIsDisplayed()
+        assertEquals(1, finished)
+        assertEquals(0, writes)
     }
 
     @Test fun formUsesReferenceHierarchyAndSelectorsBeforeExplicitReview() {

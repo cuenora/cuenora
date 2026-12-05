@@ -35,6 +35,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -67,6 +68,9 @@ internal enum class Destination(val label: String, val icon: ImageVector) {
 /** Destination requests stay inside the authenticated graph, not a second back stack. */
 internal val LocalDestinationNavigation = staticCompositionLocalOf<(Destination) -> Unit> { {} }
 
+internal class DestinationRequest(val destination: Destination, val consumed: () -> Unit)
+internal val LocalDestinationRequest = staticCompositionLocalOf<DestinationRequest?> { null }
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CuenoraApp(accountsContent: (@Composable () -> Unit)? = null, transactionsContent: (@Composable () -> Unit)? = null,
@@ -78,6 +82,7 @@ fun CuenoraApp(accountsContent: (@Composable () -> Unit)? = null, transactionsCo
     val selected = Destination.entries.firstOrNull { it.name == route }
     val fontScale = LocalDensity.current.fontScale
     val sessionAction = LocalSessionNavigationAction.current
+    val destinationRequest = LocalDestinationRequest.current
     var showDestinations by rememberSaveable { mutableStateOf(false) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -89,6 +94,12 @@ fun CuenoraApp(accountsContent: (@Composable () -> Unit)? = null, transactionsCo
                 popUpTo(nav.graph.findStartDestination().id) { saveState = true }
                 launchSingleTop = true
                 restoreState = true
+            }
+        }
+        LaunchedEffect(destinationRequest) {
+            destinationRequest?.let {
+                navigate(it.destination)
+                it.consumed()
             }
         }
         Row {

@@ -83,6 +83,19 @@ class AdditionalAccountTest {
         flow.begin(); flow.cancel(); assertEquals(OnboardingStage.Empty, flow.state.value.stage)
         assertTrue(backend.commands.isEmpty())
     }
+    @Test fun savingsEntrySeedsSavingsWithoutChangingTheOrdinaryDefaultOrWriting() = runTest {
+        val backend = Backend().apply { profileValue = profileValue.copy(emailVerified = false) }
+        val store = Store(); val flow = flow(backend, store)
+        flow.beginAdditionalSavings()
+        assertEquals(OnboardingStage.Verify, flow.state.value.stage)
+        flow.confirmVerification("ev1_" + "a".repeat(64))
+        assertEquals(AccountType.SAVINGS, flow.state.value.form?.type)
+        flow.leaveAdditional()
+        flow.beginAdditional()
+        assertEquals(AccountType.NORMAL, flow.state.value.form?.type)
+        assertTrue(backend.commands.isEmpty())
+        assertNull(store.record)
+    }
     @Test fun retirementDropsLateProfilesAndPreventsPostAfterJournalSave() = runTest {
         for (failure in listOf(false, true)) {
             val backend = Backend().apply { delayedProfile = CompletableDeferred() }
@@ -100,5 +113,23 @@ class AdditionalAccountTest {
         flow.clear(); store.release!!.complete(Unit); job.join()
         assertTrue(backend.commands.isEmpty()); assertNotNull(store.record)
         assertEquals(OnboardingState(), flow.state.value)
+    }
+
+    @Test fun savingsStartCannotReplaceUncertainNormalAccountCreation() = runTest {
+        val backend = Backend()
+        val store = Store()
+        val first = flow(backend, store)
+        first.beginAdditional()
+        first.review(AccountForm("Current", AccountType.NORMAL, Currency.SEK, null, null))
+        backend.next = RepositoryResult.Failure(ApiFailure.Timeout)
+        first.save()
+        val before = assertNotNull(store.record)
+        val restored = flow(backend, store)
+        restored.beginAdditionalSavings()
+        assertEquals(OnboardingStage.Uncertain, restored.state.value.stage)
+        restored.review(form())
+        restored.leaveAdditional()
+        assertEquals(before, store.record)
+        assertEquals(listOf(before), backend.commands)
     }
 }

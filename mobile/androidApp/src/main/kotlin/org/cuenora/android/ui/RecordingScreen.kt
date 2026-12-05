@@ -39,6 +39,17 @@ fun RecordingEntry(begin: () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RecordingScreen(flow: RecordingSession, submit: (suspend () -> Unit) -> Unit, done: () -> Unit) {
+    RecordingScreen(flow, submit, "Transactions", done)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun RecordingScreen(
+    flow: RecordingSession,
+    submit: (suspend () -> Unit) -> Unit,
+    backLabel: String,
+    done: () -> Unit,
+) {
     val state by flow.state.collectAsState()
     var zone by remember { mutableStateOf(java.util.TimeZone.getDefault().id) }
     var discard by remember { mutableStateOf(false) }
@@ -66,7 +77,7 @@ fun RecordingScreen(flow: RecordingSession, submit: (suspend () -> Unit) -> Unit
                             modifier = Modifier.padding(start = 16.dp).heightIn(min = 48.dp).cuenoraFocus()) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", modifier = Modifier.size(20.dp))
                             Spacer(Modifier.width(8.dp))
-                            Text("Transactions")
+                            Text(backLabel)
                         }
                     } else IconButton(onClick = requestBack, enabled = !state.busy) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")

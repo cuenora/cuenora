@@ -1,13 +1,10 @@
 package org.cuenora.android
 
-import android.widget.DatePicker
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.Espresso.pressBack
 import androidx.test.espresso.assertion.ViewAssertions.matches
-import androidx.test.espresso.matcher.ViewMatchers.isAssignableFrom
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import kotlinx.coroutines.launch
 import org.cuenora.android.ui.*
@@ -64,7 +61,7 @@ class PlanningScreenTest {
         compose.onNodeWithTag("choose-planning-date").performScrollTo().performClick()
         compose.onNodeWithTag("planning-date").assert(hasSetTextAction().not())
         compose.onNodeWithTag("planning-date").performClick()
-        onView(isAssignableFrom(DatePicker::class.java)).check(matches(isDisplayed()))
+        nativeDatePicker().check(matches(isDisplayed()))
         pressBack()
         compose.onNodeWithTag("planning-date").assertTextContains("2026-11-30")
         compose.onNodeWithText("Use server default").performClick()

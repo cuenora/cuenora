@@ -12,6 +12,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import org.cuenora.shared.domain.AccountType
 import org.cuenora.shared.onboarding.*
 
 /** Shares the signed-in writer/journal with onboarding; never creates a competing account writer. */
@@ -22,16 +23,29 @@ fun AdditionalAccountHost(
     finished: () -> Unit,
     content: @Composable (() -> Unit, Boolean) -> Unit,
 ) {
+    AccountCreationHost(flow, submit, finished) { add, enabled ->
+        content({ add(AccountType.NORMAL) }, enabled)
+    }
+}
+
+@Composable
+internal fun AccountCreationHost(
+    flow: OnboardingSession,
+    submit: (suspend () -> Unit) -> Unit,
+    finished: () -> Unit,
+    backLabel: String = "Accounts",
+    content: @Composable ((AccountType) -> Unit, Boolean) -> Unit,
+) {
     val state by flow.state.collectAsState()
     var visible by remember(flow) { mutableStateOf(false) }
     Box(Modifier.fillMaxSize()) {
-        content({
+        content({ type ->
             if (!flow.state.value.busy) {
                 visible = true
-                submit { flow.beginAdditional() }
+                submit { if (type == AccountType.SAVINGS) flow.beginAdditionalSavings() else flow.beginAdditional() }
             }
         }, !state.busy)
-        if (visible) AdditionalAccountScreen(flow, submit) {
+        if (visible) AdditionalAccountScreen(flow, submit, backLabel) {
             flow.leaveAdditional()
             visible = false
             finished()
@@ -41,7 +55,12 @@ fun AdditionalAccountHost(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AdditionalAccountScreen(flow: OnboardingSession, submit: (suspend () -> Unit) -> Unit, done: () -> Unit) {
+private fun AdditionalAccountScreen(
+    flow: OnboardingSession,
+    submit: (suspend () -> Unit) -> Unit,
+    backLabel: String,
+    done: () -> Unit,
+) {
     val state by flow.state.collectAsState()
     var discard by remember { mutableStateOf(false) }
     val requestBack = {
@@ -65,12 +84,12 @@ private fun AdditionalAccountScreen(flow: OnboardingSession, submit: (suspend ()
                 TextButton(onClick = requestBack, enabled = !state.busy, contentPadding = PaddingValues(0.dp),
                     modifier = Modifier.statusBarsPadding().padding(horizontal = 24.dp).fillMaxWidth()
                         .cuenoraFocus().heightIn(min = 48.dp)
-                        .semantics { contentDescription = "Back to accounts" }) {
+                        .semantics { contentDescription = if (backLabel == "Accounts") "Back to accounts" else "Back to $backLabel" }) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null,
                             modifier = Modifier.size(20.dp).testTag("account-form-back-icon"))
-                        Text("Accounts", style = MaterialTheme.typography.bodyMedium,
+                        Text(backLabel, style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.testTag("account-form-back-label"))
                     }
                 }

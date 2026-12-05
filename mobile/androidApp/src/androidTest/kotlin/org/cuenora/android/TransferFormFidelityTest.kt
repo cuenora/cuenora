@@ -39,7 +39,7 @@ class TransferFormFidelityTest {
     private var command: TransactionCreateCommand? = null
 
     private fun render(narrow: Boolean = false, dark: Boolean = false, sameCurrency: Boolean = false,
-        unavailable: Boolean = false, sent: String = "200.00", received: String = "18.00", quote: String? = null) {
+        unavailable: Boolean = false, sent: String = "200.00", received: String = "18.00", quote: String? = null, fromSavings: Boolean = false) {
         val destination = if (sameCurrency) euro.copy(currency = Currency.SEK) else euro
         val backend = object : RecordingBackend {
             override suspend fun profile() = RepositoryResult.Success(OnboardingProfile(owner, true, "Europe/Stockholm"))
@@ -70,12 +70,22 @@ class TransferFormFidelityTest {
                 Box(Modifier.width(if (narrow) 320.dp else 390.dp).height(844.dp).testTag("transfer-preview")) {
                     CuenoraTheme(darkTheme = dark) {
                         Surface(Modifier.fillMaxSize()) {
-                            RecordingScreen(flow, { action -> scope.launch { action() } }, flow::cancel)
+                            if (fromSavings) {
+                                RecordingScreen(flow, { action -> scope.launch { action() } }, "Savings", flow::cancel)
+                            } else RecordingScreen(flow, { action -> scope.launch { action() } }, flow::cancel)
                         }
                     }
                 }
             }
         }
+    }
+
+    @Test fun savingsTransferEntryLabelsItsBackDestinationWithoutWriting() {
+        render(fromSavings = true)
+        compose.onNodeWithText("Savings").assertIsDisplayed().performClick()
+        compose.onNodeWithText("Discard", useUnmergedTree = true).performClick()
+        assertEquals(0, posts)
+        assertNull(pending)
     }
 
     @Test fun transferFollowsPenOrderAndPreviewsExactMovementsBeforeExplicitSave() {
