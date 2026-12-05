@@ -440,6 +440,13 @@ Device tests must target an isolated emulator explicitly. Before installing,
 assert its serial starts with `emulator-` and
 `adb -s "$SERIAL" shell getprop ro.kernel.qemu` returns `1`. Install both APKs
 and invoke `am instrument` only through `adb -s "$SERIAL"`.
+
+For the full native suite, use an AVD with **software system navigation**.
+If a generic AVD has no on-screen navigation bar, stop it, set
+`hw.mainKeys=no` in that disposable AVD's `config.ini`, and cold boot it.
+The recording inset test intentionally requires a real, nonzero navigation
+inset; a hardware-key profile cannot verify that geometry.
+
 **Do not use Gradle connected-device discovery while physical devices are
 connected:** it may install or uninstall packages on every discovered device.
 The focused classes are `SplashArtworkTest`, `SplashAnimationTest` and

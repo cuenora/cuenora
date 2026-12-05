@@ -9,11 +9,8 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.core.view.WindowInsetsCompat
-import android.widget.DatePicker
 import androidx.test.espresso.Espresso.closeSoftKeyboard
 import androidx.test.espresso.Espresso.pressBack
-import androidx.test.espresso.Espresso.onView
-import androidx.test.espresso.matcher.ViewMatchers.isAssignableFrom
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import kotlinx.coroutines.CompletableDeferred
@@ -148,7 +145,7 @@ class RecordingTest {
         render(daily)
         enter("record-date", "2026-11-08")
         compose.onNodeWithTag("record-date").performClick()
-        onView(isAssignableFrom(DatePicker::class.java)).check(matches(isDisplayed()))
+        nativeDatePicker().check(matches(isDisplayed()))
         pressBack()
         compose.onNodeWithTag("record-date").assertTextContains("2026-11-08")
         assertEquals(0, posts); assertNull(pending)
@@ -156,7 +153,7 @@ class RecordingTest {
     @Test fun emptyDatePickerCancelDoesNotCreateDateButExplicitOkDoes() {
         render(daily)
         compose.onNodeWithTag("record-date").performScrollTo().performClick()
-        onView(isAssignableFrom(DatePicker::class.java)).check(matches(isDisplayed()))
+        nativeDatePicker().check(matches(isDisplayed()))
         pressBack()
         compose.onNodeWithTag("record-date").assert(SemanticsMatcher.expectValue(
             SemanticsProperties.EditableText, AnnotatedString("")))
@@ -270,7 +267,8 @@ class RecordingTest {
             composeView!!.resources.displayMetrics.density
         val rootBottom = composeView!!.height / composeView!!.resources.displayMetrics.density
         val cancelBottom = compose.onNodeWithTag("record-cancel").getUnclippedBoundsInRoot().bottom
-        assertTrue("Expected a visible system navigation inset", navigationInset > 0)
+        assertTrue("Expected a visible system navigation inset; use an isolated AVD with software navigation (hw.mainKeys=no).",
+            navigationInset > 0)
         assertTrue("Cancel record overlaps the system navigation area: $cancelBottom > ${rootBottom - navigationInset}dp",
             cancelBottom.value <= rootBottom - navigationInset)
         compose.onNodeWithTag("record-cancel").performClick()

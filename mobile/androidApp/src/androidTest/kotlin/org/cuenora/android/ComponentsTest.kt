@@ -1,5 +1,8 @@
 package org.cuenora.android
 
+import android.view.KeyEvent
+import androidx.test.platform.app.InstrumentationRegistry
+
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
@@ -155,19 +158,25 @@ class ComponentsTest {
         renderAt(320, 2f)
         compose.onNodeWithContentDescription("Settings").performClick()
         compose.onNodeWithText("Settings").assertIsDisplayed()
-        pressBack()
+        pressBackOnFocusedWindow()
         compose.onNodeWithText("Settings").assertDoesNotExist()
         compose.onNodeWithTag("destination-title").assertTextContains("Home").assertIsDisplayed()
 
         compose.onNodeWithContentDescription("Choose destination").performClick()
         compose.onNodeWithTag("destination-list").assertIsDisplayed()
-        pressBack()
+        pressBackOnFocusedWindow()
         compose.onNodeWithTag("destination-list").assertDoesNotExist()
         compose.onNodeWithTag("destination-title").assertTextContains("Home").assertIsDisplayed()
 
         compose.onNodeWithContentDescription("Choose destination").performClick()
         compose.onNodeWithTag("nav-Accounts").performClick()
         compose.onNodeWithTag("destination-title").assertTextContains("Accounts")
+    }
+
+    private fun pressBackOnFocusedWindow() {
+        // The modal owns focus; dispatch system Back without Espresso picking the activity root.
+        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+        compose.waitForIdle()
     }
 
     @Test fun largeTextKeepsAllFourDestinationsReachable() {
