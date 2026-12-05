@@ -28,6 +28,7 @@ fun PlanningScreen(
     recurrences: (() -> Unit)? = null,
     upcomingContent: (@Composable () -> Unit)? = null,
     profileTimeZone: String? = null,
+    savings: (() -> Unit)? = null,
 ) {
     val state by session.state.collectAsState()
     val locale = LocalLocale.current.platformLocale
@@ -47,7 +48,7 @@ fun PlanningScreen(
         }
         val data = state.planning
         if (data != null) {
-            HomeBalances(data, accounts)
+            HomeBalances(data, accounts, savings)
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Plan upcoming payments", style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.semantics { heading() })
@@ -97,7 +98,10 @@ fun PlanningScreen(
             val snapshotTime = formatSnapshotTimestamp(data.asOf, profileTimeZone, locale)
             Text(snapshotTime?.let { "Updated: $it" } ?: "Update time unavailable", style = MaterialTheme.typography.bodySmall)
             TextButton(onClick = { submit { session.refresh() } }, enabled = !state.loading) { Text("Refresh planning") }
-        } else if (state.loaded && state.failure == null) Text("No planning data is available.")
+        } else {
+            if (state.loaded && state.failure == null) Text("No planning data is available.")
+            if (savings != null) HomeSavingsAction(savings)
+        }
     }
     if (editingDate) {
         val parsed = runCatching { if (draft.isBlank()) null else parsePlanningDate(draft) }.getOrNull()
@@ -119,7 +123,7 @@ fun PlanningScreen(
 
 /** BF49A owns the grouping; the current native theme owns color and typography. */
 @Composable
-private fun HomeBalances(data: AccountPlanning, accounts: (() -> Unit)?) {
+private fun HomeBalances(data: AccountPlanning, accounts: (() -> Unit)?, savings: (() -> Unit)?) {
     Column(Modifier.fillMaxWidth().testTag("planning-balance-summary"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Recorded balances", style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.semantics { heading() })
@@ -148,7 +152,14 @@ private fun HomeBalances(data: AccountPlanning, accounts: (() -> Unit)?) {
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         accounts?.let { OutlinedButton(onClick = it, shape = MaterialTheme.shapes.small,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline), modifier = Modifier.fillMaxWidth()) { Text("View accounts") } }
+        if (savings != null) HomeSavingsAction(savings)
     }
+}
+
+@Composable
+private fun HomeSavingsAction(open: () -> Unit) {
+    OutlinedButton(onClick = open, shape = MaterialTheme.shapes.small,
+        modifier = Modifier.fillMaxWidth().cuenoraFocus()) { Text("View savings") }
 }
 
 @Composable

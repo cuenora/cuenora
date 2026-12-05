@@ -42,10 +42,16 @@ class RecordingSession(
     private var owner: OwnerId? = null
     private var requestedAccount: Account? = null
 
-    suspend fun begin(account: Account? = null) {
+    private var requestedKind = TransactionKind.EXPENSE
+
+    suspend fun begin(account: Account? = null) = begin(account, TransactionKind.EXPENSE)
+    suspend fun beginTransfer() = begin(null, TransactionKind.TRANSFER)
+
+    private suspend fun begin(account: Account?, kind: TransactionKind) {
         if (retired || !mutex.tryLock()) return
         try {
             requestedAccount = account
+            requestedKind = kind
             mutable.value = RecordingState(stage = RecordingStage.Loading, busy = true)
             val profile = when (val result = backend.profile()) {
                 is RepositoryResult.Success -> result.value
@@ -81,7 +87,7 @@ class RecordingSession(
                 categories = (catalogResult as? RepositoryResult.Success)?.value.orEmpty(),
                 accountsUnavailable = accountsResult is RepositoryResult.Failure,
                 categoriesUnavailable = catalogResult is RepositoryResult.Failure,
-                form = TransactionForm(TransactionKind.EXPENSE, "", account?.currency ?: Currency.SEK, "", account?.id))
+                form = TransactionForm(kind, "", account?.currency ?: Currency.SEK, "", account?.id))
         } catch (cancelled: CancellationException) {
             if (!retired) fail("Loading interrupted. Try again.")
             throw cancelled
@@ -90,7 +96,7 @@ class RecordingSession(
         } finally { mutex.unlock() }
     }
 
-    suspend fun retryLoad() = begin(requestedAccount)
+    suspend fun retryLoad() = begin(requestedAccount, requestedKind)
 
     suspend fun confirmZone(zone: String) {
         if (retired || state.value.stage != RecordingStage.Blocked || !mutex.tryLock()) return
@@ -111,7 +117,7 @@ class RecordingSession(
             if (!retired) mutable.value = state.value.copy(busy = false)
             throw cancelled
         } finally { mutex.unlock() }
-        if (reload) begin(requestedAccount)
+        if (reload) retryLoad()
     }
 
     fun update(form: TransactionForm) {

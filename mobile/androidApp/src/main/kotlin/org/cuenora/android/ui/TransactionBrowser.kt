@@ -80,6 +80,16 @@ class TransactionBrowser(private val reader: HistoryReader) {
         refresh()
     }
 
+    /** Returns false if authorization or retirement cleared the requested scope. */
+    internal suspend fun openLinkedActivity(id: AccountId, kind: TransactionKind? = null): Boolean {
+        if (retired || state.value.busy) return false
+        val filters = HistoryFilterDraft(account = TransactionAccountFilter.Linked(id), kind = kind)
+        openFilters()
+        updateDraft(filters)
+        applyFilters()
+        return !retired && state.value.applied == filters && !state.value.filtersOpen
+    }
+
     /** Choices are paginated too: archived accounts stay available for historical reads. */
     suspend fun loadChoices(more: Boolean = false) {
         if (retired || !mutex.tryLock()) return

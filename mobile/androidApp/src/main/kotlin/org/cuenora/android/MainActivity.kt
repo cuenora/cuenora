@@ -13,6 +13,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import org.cuenora.android.ui.AuthenticationRootWithContent
 import org.cuenora.android.ui.OnboardingRoot
@@ -25,6 +26,13 @@ import org.cuenora.android.ui.CuenoraTheme
 import org.cuenora.android.ui.StartupSplashController
 import org.cuenora.android.ui.StartupSplashReadiness
 import org.cuenora.shared.auth.AuthPhase
+import org.cuenora.shared.domain.AccountType
+import org.cuenora.android.ui.AccountCreationHost
+import org.cuenora.android.ui.SavingsOverviewScreen
+import org.cuenora.android.ui.Destination
+import org.cuenora.android.ui.DestinationRequest
+import org.cuenora.android.ui.LocalDestinationRequest
+import org.cuenora.shared.domain.TransactionKind
 
 class MainActivity : ComponentActivity() {
     private lateinit var startupSplash: StartupSplashController
@@ -106,6 +114,16 @@ class MainActivity : ComponentActivity() {
                     val savings = remember { authentication.newSavings() }
                     DisposableEffect(savings) { onDispose { savings.clear() } }
                     val savingsState = savings.state.collectAsState().value
+                    val savingsAccount = savingsState.account
+                    val loadedAccounts = accounts.state.collectAsState().value.items
+                    val recordedSavingsBalance = loadedAccounts.firstOrNull {
+                        it.account.id == savingsAccount?.id && it.account.ownerId == savingsAccount.ownerId
+                    }?.balance
+                    val destinationRequest = remember { mutableStateOf<DestinationRequest?>(null) }
+                    val openingSavingsActivity = remember { mutableStateOf(false) }
+                    val savingsActivityUnavailable = remember(savingsAccount?.id) { mutableStateOf(false) }
+                    val showSavingsOverview = remember { mutableStateOf(false) }
+                    val startSavingsReceipt = remember { mutableStateOf(false) }
                     val recurrence = remember { authentication.newRecurrence() }
                     val showRecurrence = remember { mutableStateOf(false) }
                     DisposableEffect(recurrence) { onDispose { recurrence.clear() } }
@@ -118,47 +136,97 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     androidx.compose.foundation.layout.Box {
-                        org.cuenora.android.ui.AdditionalAccountHost(onboarding, authentication::execute,
-                            finished = { authentication.execute { onboarding.load(); refreshFinancialViews() } }) { add, enabled ->
-                            OnboardingRoot(onboarding, accountsContent = {
-                                AccountsScreen(accounts, addAccount = add, addAccountEnabled = enabled,
-                                    updateAccountStatus = accountArchive::update, refreshAccountViews = { refreshFinancialViews() }, savingsActivity = { account ->
-                                    authentication.execute { savings.open(account) }
-                                }, submit = authentication::execute, recordActivity = { account ->
-                                    authentication.execute { recording.begin(account) }
-                                })
-                            }, submit = authentication::execute, transactionsContent = {
-                                org.cuenora.android.ui.TransactionsScreen(history, authentication::execute, transactionVoid,
-                                    onVoided = { authentication.execute { refreshFinancialViews() } },
-                                    expenseEdit = expenseEdit, onEdited = { authentication.execute { refreshFinancialViews() } }) {
-                                    authentication.execute { recording.begin() }
-                                }
-                            }, recordActivity = { authentication.execute { recording.begin() } },
-                                recurrenceActivity = { showRecurrence.value = true },
-                                addAccount = add, addAccountEnabled = enabled,
-                                homeContent = {
-                                    val navigate = org.cuenora.android.ui.LocalDestinationNavigation.current
-                                    org.cuenora.android.ui.PlanningScreen(planning, authentication::execute,
-                                        accounts = { navigate(org.cuenora.android.ui.Destination.Accounts) },
-                                        recurrences = { showRecurrence.value = true },
-                                        profileTimeZone = onboardingState.profile?.timeZone)
-                                }, insightsContent = {
-                                    val navigate = org.cuenora.android.ui.LocalDestinationNavigation.current
-                                    org.cuenora.android.ui.InsightsScreen(insights, authentication::execute) { from, to, category ->
-                                        authentication.execute {
-                                            if (!presentationActive.value || history.state.value.busy) return@execute
-                                            history.openFilters()
-                                            history.updateDraft(org.cuenora.android.ui.HistoryFilterDraft(from = from, to = to, category = category))
-                                            history.applyFilters()
-                                            if (presentationActive.value) navigate(org.cuenora.android.ui.Destination.Transactions)
-                                        }
+                        AccountCreationHost(onboarding, authentication::execute,
+                            finished = { authentication.execute { onboarding.load(); refreshFinancialViews() } },
+                            backLabel = if (showSavingsOverview.value) "Savings" else "Accounts") { create, enabled ->
+                            val add: () -> Unit = { create(AccountType.NORMAL) }
+                            if (showSavingsOverview.value) {
+                                SavingsOverviewScreen(accounts, authentication::execute,
+                                    back = { showSavingsOverview.value = false },
+                                    add = if (enabled) ({ create(AccountType.SAVINGS) }) else null,
+                                    transfer = { authentication.execute { recording.beginTransfer() } },
+                                    open = { account ->
+                                        startSavingsReceipt.value = false
+                                        authentication.execute { savings.open(account) }
+                                    },
+                                    receipt = { account ->
+                                        startSavingsReceipt.value = true
+                                        authentication.execute { savings.open(account) }
+                                    })
+                            } else CompositionLocalProvider(LocalDestinationRequest provides destinationRequest.value) {
+                                OnboardingRoot(onboarding, accountsContent = {
+                                    AccountsScreen(accounts, addAccount = add, addAccountEnabled = enabled,
+                                        updateAccountStatus = accountArchive::update, refreshAccountViews = { refreshFinancialViews() }, savingsActivity = { account ->
+                                        startSavingsReceipt.value = false
+                                        authentication.execute { savings.open(account) }
+                                    }, submit = authentication::execute, recordActivity = { account ->
+                                        authentication.execute { recording.begin(account) }
+                                    })
+                                }, submit = authentication::execute, transactionsContent = {
+                                    org.cuenora.android.ui.TransactionsScreen(history, authentication::execute, transactionVoid,
+                                        onVoided = { authentication.execute { refreshFinancialViews() } },
+                                        expenseEdit = expenseEdit, onEdited = { authentication.execute { refreshFinancialViews() } }) {
+                                        authentication.execute { recording.begin() }
                                     }
-                                })
+                                }, recordActivity = { authentication.execute { recording.begin() } },
+                                    recurrenceActivity = { showRecurrence.value = true },
+                                    addAccount = add, addAccountEnabled = enabled,
+                                    homeContent = {
+                                        val navigate = org.cuenora.android.ui.LocalDestinationNavigation.current
+                                        org.cuenora.android.ui.PlanningScreen(planning, authentication::execute,
+                                            accounts = { navigate(org.cuenora.android.ui.Destination.Accounts) },
+                                            recurrences = { showRecurrence.value = true },
+                                            profileTimeZone = onboardingState.profile?.timeZone,
+                                            savings = { showSavingsOverview.value = true })
+                                    }, insightsContent = {
+                                        val navigate = org.cuenora.android.ui.LocalDestinationNavigation.current
+                                        org.cuenora.android.ui.InsightsScreen(insights, authentication::execute) { from, to, category ->
+                                            authentication.execute {
+                                                if (!presentationActive.value || history.state.value.busy) return@execute
+                                                history.openFilters()
+                                                history.updateDraft(org.cuenora.android.ui.HistoryFilterDraft(from = from, to = to, category = category))
+                                                history.applyFilters()
+                                                if (presentationActive.value) navigate(org.cuenora.android.ui.Destination.Transactions)
+                                            }
+                                        }
+                                    })
+                            }
                         }
                         if (savingsState.stage != org.cuenora.shared.savings.SavingsStage.Closed) {
                             org.cuenora.android.ui.SavingsScreen(savings, authentication::execute,
                                 changed = { authentication.execute { refreshFinancialViews() } },
-                                done = { savings.close() })
+                                done = { savings.close() }, startReceipt = startSavingsReceipt.value,
+                                recordedBalance = recordedSavingsBalance,
+                                receiptBalances = loadedAccounts,
+                                backLabel = if (showSavingsOverview.value) "Savings" else "Accounts",
+                                recordTransfer = { authentication.execute { recording.beginTransfer() } },
+                                openingActivity = openingSavingsActivity.value,
+                                activityUnavailable = savingsActivityUnavailable.value,
+                                viewActivity = { creditedOnly ->
+                                    if (savingsAccount != null && !openingSavingsActivity.value && !savings.state.value.busy) {
+                                        openingSavingsActivity.value = true
+                                        savingsActivityUnavailable.value = false
+                                        authentication.execute {
+                                            try {
+                                                if (!presentationActive.value ||
+                                                    savings.state.value.account?.id != savingsAccount.id) return@execute
+                                                val linked = history.openLinkedActivity(savingsAccount.id,
+                                                    kind = if (creditedOnly) TransactionKind.INTEREST_INCOME else null)
+                                                if (presentationActive.value && !linked) {
+                                                    savingsActivityUnavailable.value = true
+                                                } else if (presentationActive.value) {
+                                                    savings.close()
+                                                    showSavingsOverview.value = false
+                                                    destinationRequest.value = DestinationRequest(Destination.Transactions) {
+                                                        destinationRequest.value = null
+                                                    }
+                                                }
+                                            } finally {
+                                                openingSavingsActivity.value = false
+                                            }
+                                        }
+                                    }
+                                })
                         }
                         if (showRecurrence.value) {
                             org.cuenora.android.ui.RecurrenceScreen(recurrence, authentication::execute,
@@ -166,7 +234,8 @@ class MainActivity : ComponentActivity() {
                                 done = { showRecurrence.value = false })
                         }
                         if (recordingState.stage != org.cuenora.shared.recording.RecordingStage.Closed) {
-                            org.cuenora.android.ui.RecordingScreen(recording, authentication::execute) {
+                            org.cuenora.android.ui.RecordingScreen(recording, authentication::execute,
+                                backLabel = if (showSavingsOverview.value || savingsAccount != null) "Savings" else "Transactions") {
                                 recording.cancel()
                                 authentication.execute { refreshFinancialViews() }
                             }

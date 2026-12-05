@@ -573,3 +573,98 @@ unchanged.
 The new creation-form test failed before the change, while the edit regression
 case already passed. Afterward, all 19 recurrence tests and all 200 Android
 instrumented tests passed on isolated API 37. APK builds and lint passed.
+
+
+### Savings overview fidelity (P11.09)
+
+From Home, open **View savings**. The overview follows Pen frame `Z1CwQy`:
+recorded savings are a subset of Accounts, grouped by currency, with partial
+totals labeled until the last account page. Interest terms are optional;
+forecast and credited amounts do not become a second balance. The account list
+does not infer per-account interest configuration.
+
+**Add savings account** and **Record transfer** open their existing forms with
+the relevant type selected. An account row opens the existing Savings detail;
+**Record credited interest** opens its actual receipt form after selecting the
+savings account if needed, then requires an independent receiving account
+selection in the form. No new backend, balance, or posting behavior is
+introduced. Savings detail, terms, and receipt screen fidelity remain separate.
+
+Final focused instrumentation: 15/15 on an isolated API 37 emulator.
+Android-host shared tests: 253/253, including independent recovery probes;
+all 24 selected legacy outcomes matched the baseline. APK builds, lint and
+repository validation passed. The full pre-copy-correction instrumentation
+run was 199/204; all five failing tests also reproduced on baseline
+`ef114f1`. No physical-device or live-backend verification was performed.
+
+### Savings account detail fidelity (P11.09)
+
+Pen frame `xxExF` guides the account header, recorded balance, activity
+actions, and separate estimated and credited interest sections. The displayed
+balance comes from the existing account read; a missing balance is not zero.
+The detail reuses the transfer, terms, estimate and receipt forms without
+changing posting or recovery.
+
+Activity opens Transactions filtered by the selected account. The credited
+interest link adds the interest type filter and shows credits **to** the
+account, not interest attributed to it when another account received the
+money. A denied read keeps the detail open instead of navigating to unfiltered
+history. The detail does not claim that receipt history is empty or infer an
+estimate from the posted balance.
+
+Final focused instrumentation on isolated API 37: 19/21, including all new
+detail, navigation and denied-scope checks. Both failing date-picker tests also
+failed on the previous Savings overview APK. Before the final scoped navigation
+correction, the complete suite was 202/210: seven failures also reproduced on
+the previous APK, and the remaining native input case passed on targeted
+candidate recheck. Final APK builds, lint and repository validation passed.
+No physical-device or live-backend verification was performed.
+
+### Native date and navigation-inset regression follow-up
+
+Rechecked the eight previously reported failures; seven reproduced in this
+follow-up's baseline runs. Native date interactions now target the dialog window explicitly; the
+manual-date test settles the IME before tapping the actual dialog buttons.
+For the inset check, the disposable AVD was cold-booted with software
+navigation (`hw.mainKeys=no`), so the test still verifies a real nonzero inset.
+The unchanged baseline inset test passed after that AVD correction.
+
+Final isolated API 37 evidence: original failures 8/8, manual-date repeat
+3/3, and complete Android instrumentation 211/211. App/test APK builds, lint
+and repository validation passed. The production APK SHA-256 was unchanged by
+this follow-up. No physical device or live backend was used.
+
+### Interest terms fidelity (P11.09)
+
+Pen frame `ARmOG` guides the dedicated interest terms form. It shows the
+nominal annual rate, effective date, payout frequency and explicit
+capitalization before review. The calculation policies are read-only; the
+draft does not infer a bank's interest terms. Terms and rates keep separate
+review/confirm actions and immutable version histories. History is available
+on demand and cancel returns to the savings account detail, confirming
+discard if the draft has changed. Confirming one version and reloading
+does not mark an unconfirmed version or another form's draft as saved.
+No saving or projection rules changed.
+
+Final isolated API 37 evidence: 19 focused tests and all 215 Android
+instrumentation tests passed. APK builds, lint and repository validation
+passed. The settings Back test now uses a real system Back key directed at the
+focused window; it retains all previous navigation assertions. No physical
+device or live backend was used.
+
+### Credited interest receipt fidelity (P11.09)
+
+Pen frame `SyJ8M` guides the form and explicit confirmation. The savings
+account shown for context does not select the receiving account. The receipt
+uses the actual amount, date and currency of the account that received it.
+The review previews only the receiving account's estimated balance change
+when a matching recorded balance is available; selecting a different
+receiver does not change the savings balance. An unresolved retry never
+shows another balance change. Cancelling asks before discarding an edited
+receipt and never posts money. Backend posting and recovery are unchanged.
+
+Final isolated API 37 evidence: 22 focused tests and all 219 Android
+instrumentation tests passed. APK builds, lint and repository validation
+passed. The review tests cover a different-currency receiver, a mismatched
+owner, an unrepresentable result, and uncertain retry without a new
+projection. No physical device or live backend was used.

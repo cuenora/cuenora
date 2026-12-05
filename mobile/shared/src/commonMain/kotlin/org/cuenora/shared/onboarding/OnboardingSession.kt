@@ -34,22 +34,25 @@ class OnboardingSession(
     val state: StateFlow<OnboardingState> = mutableState.asStateFlow()
     private var pending: PendingAccount? = null
     private var retired = false
-    private var additionalIntent = false
+    private var additionalIntent: AccountType? = null
     private var returnStage = OnboardingStage.Empty
 
     /** Explicit creation intent, independent of whether the owner already has accounts. */
-    suspend fun beginAdditional() = operation {
-        additionalIntent = true
+    suspend fun beginAdditional() = beginAdditional(AccountType.NORMAL)
+    suspend fun beginAdditionalSavings() = beginAdditional(AccountType.SAVINGS)
+
+    private suspend fun beginAdditional(type: AccountType) = operation {
+        additionalIntent = type
         loadProfile()
     }
     fun leaveAdditional() {
         if (retired || state.value.busy) return
         cancel()
-        additionalIntent = false
+        additionalIntent = null
     }
     fun clear() {
         retired = true
-        additionalIntent = false
+        additionalIntent = null
         pending = null
         mutableState.value = OnboardingState()
     }
@@ -82,7 +85,7 @@ class OnboardingSession(
                         is RepositoryResult.Success -> {
                             returnStage = if (accounts.value) OnboardingStage.Existing else OnboardingStage.Empty
                             mutableState.value = state.value.copy(stage = returnStage)
-                            if (additionalIntent) enterForm()
+                            additionalIntent?.let(::enterForm)
                         }
                     }
                 }
@@ -112,9 +115,9 @@ class OnboardingSession(
         if (state.value.profile == null) return
         enterForm()
     }
-    private fun enterForm() {
+    private fun enterForm(type: AccountType = AccountType.NORMAL) {
         mutableState.value = state.value.copy(stage = OnboardingStage.Form, notice = null,
-            form = AccountForm("", AccountType.NORMAL, Currency.SEK, null, null))
+            form = AccountForm("", type, Currency.SEK, null, null))
     }
     fun edit() {
         if (!retired && !state.value.busy && state.value.stage == OnboardingStage.Review)
@@ -123,7 +126,7 @@ class OnboardingSession(
     fun cancel() {
         if (!retired && !state.value.busy && state.value.stage in setOf(OnboardingStage.Form, OnboardingStage.Review))
             mutableState.value = state.value.copy(stage = returnStage, form = null, notice = null, issues = emptyList())
-        if (!retired && !state.value.busy) additionalIntent = false
+        if (!retired && !state.value.busy) additionalIntent = null
     }
     fun updateForm(form: AccountForm) {
         if (!retired && !state.value.busy && state.value.stage == OnboardingStage.Form)

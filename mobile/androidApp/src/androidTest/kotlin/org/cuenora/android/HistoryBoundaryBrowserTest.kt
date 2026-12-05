@@ -50,6 +50,22 @@ class HistoryBoundaryBrowserTest {
         browser.openFilters(); browser.resetDraft(); browser.applyFilters()
         assertEquals(TransactionQuery(limit=20),reader.queries.last()); assertEquals(listOf(row),browser.state.value.items)
     }
+    @Test fun linkedActivityDoesNotNavigateAsUnfilteredAfterAuthorizationClearsItsScope() = runBlocking {
+        val reader = Reader()
+        val account = AccountId(0, 7)
+        val linked = TransactionAccountFilter.Linked(account)
+        val denial = ApiFailure.Http(403, null, null, null)
+        reader.listing = { RepositoryResult.Failure(denial) }
+        val browser = TransactionBrowser(reader)
+        assertFalse(browser.openLinkedActivity(account, TransactionKind.INTEREST_INCOME))
+        assertEquals(TransactionBrowserState(failure = denial), browser.state.value)
+
+        reader.listing = { RepositoryResult.Success(Page(emptyList(), null)) }
+        assertTrue(browser.openLinkedActivity(account, TransactionKind.INTEREST_INCOME))
+        assertEquals(HistoryFilterDraft(account = linked, kind = TransactionKind.INTEREST_INCOME), browser.state.value.applied)
+        val scoped = TransactionQuery(limit = 20, account = linked, kind = TransactionKind.INTEREST_INCOME)
+        assertEquals(listOf(scoped, scoped), reader.queries)
+    }
     @Test fun independentDeniedChoicesEraseSensitiveRowsAndChoices() = runBlocking {
         val reader=Reader(); reader.listing={ RepositoryResult.Success(Page(listOf(row),null)) }
         val browser=TransactionBrowser(reader); browser.refresh()
