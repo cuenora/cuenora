@@ -706,3 +706,39 @@ focused Insights tests and the full 224-test Android instrumentation suite
 passed on an isolated API 37 emulator. APK builds, lint, repository validation,
 and independent transaction-detail compatibility and offline build checks
 passed. No physical device or live backend was used.
+
+### Home upcoming-payment rows (P11.10)
+
+The `BF49A` Home overview now shows generated planned occurrences through the
+selected planning date, inclusive, including overdue and accountless payments.
+Rows keep their recorded amount/currency and identify the source account when
+available. Explicit pagination uses the existing due-date-ordered endpoint;
+projected payments remain in the planning summary, not in the occurrence list.
+
+Review opens the existing occurrence detail after an authenticated, fresh lookup
+of the exact occurrence. Opening or leaving a row never records payment. Back
+and **Not paid yet** return to Home. **View recurrence** still opens the broader
+flow without replacing its filters. An occurrence that is no longer planned
+does not offer payment actions. Pending-operation recovery and posting continue
+to use the original recurrence workflow. If one screen resolves a pending
+operation, returning to the other screen does not resurrect its old review.
+
+Verification: two new UI tests failed on the previous screen, and a shared
+test reproduced a stale review after cross-screen recovery before the fix.
+All 13 focused tests, the full 226-test Android instrumentation run on an
+isolated API 37 emulator, and an additional toolbar Back regression passed.
+Shared suites passed on Android host (254) and iOS simulator (255). APK builds,
+standalone lint, repository validation, and independent verification passed.
+No physical device or live backend was used. If a postponed occurrence
+invalidates a pagination cursor, **Refresh planning** restarts the list.
+
+Accounts with complete coverage and neither pending nor projected payments use
+a compact outlined planning card. The account heading, metadata, balance and
+date-scoped status align with the other account cards without adding a warning,
+zero payment rows or a redundant estimate. Cards with commitments or incomplete
+coverage retain their existing presentation.
+
+Verification: the inset regression failed on the old flat row, then passed.
+All six focused tests and all 228 Android instrumentation tests passed on an
+isolated API 37 emulator. The 320 dp dark capture at 150% font scale was
+visually checked. APK builds, lint, and repository validation passed.

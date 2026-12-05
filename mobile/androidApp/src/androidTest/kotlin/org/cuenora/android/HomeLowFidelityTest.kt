@@ -44,11 +44,12 @@ class HomeLowFidelityTest {
             Currency.USD, "120.00", "0.00", "0.00", "120.00", true)),
         listOf(UnassignedPlanning(Currency.EUR, "20.00", "0.00", true)))
 
-    private fun render(width: Int = 390, fontScale: Float = 1f, dark: Boolean = false) {
+    private fun render(width: Int = 390, fontScale: Float = 1f, dark: Boolean = false,
+        snapshot: AccountPlanning = data) {
         val session = PlanningSession(object : PlanningReader {
             override suspend fun load(through: BusinessDate?): RepositoryResult<AccountPlanning> {
                 readCalls.incrementAndGet()
-                return RepositoryResult.Success(data.copy(through = through ?: data.through))
+                return RepositoryResult.Success(snapshot.copy(through = through ?: snapshot.through))
             }
         })
         compose.setContent {
@@ -92,6 +93,23 @@ class HomeLowFidelityTest {
         assertEquals("Presentation and navigation must not cause extra reads", 1, readCalls.get())
     }
 
+    @Test fun noCommitmentsUsesAnInsetBalanceCardWithoutRepeatingPlanningTotals() {
+        val projectedOnly = data.accounts[2].copy(projectedTotal = "25.00", planningDifference = "375.00")
+        render(snapshot = data.copy(accounts = data.accounts.toMutableList().apply { set(2, projectedOnly) }))
+        val quietCardTag = hasTestTag("home-no-pending-1")
+        val quietCard = compose.onNode(quietCardTag).performScrollTo().assertIsDisplayed()
+        val title = compose.onNode(hasText("Account B") and hasAnyAncestor(quietCardTag)).assertIsDisplayed()
+        assertEquals(16f, title.fetchSemanticsNode().boundsInRoot.left - quietCard.fetchSemanticsNode().boundsInRoot.left, 1f)
+        compose.onNode(hasText("Recorded balance") and hasAnyAncestor(quietCardTag)).assertExists()
+        compose.onNode(hasText("SEK 2000.00") and hasAnyAncestor(quietCardTag)).assertExists()
+        compose.onNode(hasText("No pending or projected payments through this date.") and hasAnyAncestor(quietCardTag)).assertExists()
+        compose.onNode(hasText("Estimated remaining") and hasAnyAncestor(quietCardTag)).assertDoesNotExist()
+        compose.onNodeWithTag("home-shortfall-indicator-0").assertExists()
+        compose.onNodeWithTag("home-no-pending-2").assertDoesNotExist()
+        compose.onNodeWithText("Projected payments").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("EUR 25.00").assertExists()
+    }
+
     @Test fun narrowLargeTextReflowsExactAmountsAndRetainsRefresh() {
         render(width = 320, fontScale = 1.5f, dark = true)
         val summary = compose.onNodeWithTag("planning-balance-summary").fetchSemanticsNode().boundsInRoot
@@ -102,6 +120,8 @@ class HomeLowFidelityTest {
         capture("home-dark-large-text")
         compose.onNodeWithText("SEK -500.00").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Estimated shortfall").assertExists()
+        compose.onNodeWithTag("home-no-pending-1").performScrollTo().assertIsDisplayed()
+        capture("home-dark-large-text-quiet-card")
         compose.onNodeWithText("Refresh planning").performScrollTo().performClick()
         compose.waitForIdle()
         assertEquals(2, readCalls.get())

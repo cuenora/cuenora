@@ -38,7 +38,7 @@ sealed interface RecurrenceIntent {
 
 @Composable
 fun RecurrenceScreen(flow: AuthenticatedRecurrenceSession, submit: (suspend () -> Unit) -> Unit,
-    changed: () -> Unit, done: () -> Unit) {
+    changed: () -> Unit, done: () -> Unit, homeOccurrence: OccurrenceId? = null) {
     val state by flow.state.collectAsState()
     LaunchedEffect(flow) { submit { flow.load() } }
     LaunchedEffect(state.writeSucceeded) { if (state.writeSucceeded) changed() }
@@ -60,7 +60,7 @@ fun RecurrenceScreen(flow: AuthenticatedRecurrenceSession, submit: (suspend () -
             RecurrenceIntent.CancelReview -> flow.cancelReview()
             RecurrenceIntent.Retry -> submit { flow.retryPending() }
         }
-    }, done)
+    }, done, homeOccurrence)
 }
 
 private sealed interface RecurrenceEditor {
@@ -71,10 +71,14 @@ private sealed interface RecurrenceEditor {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RecurrencePanel(state: RecurrenceScreenState, action: (RecurrenceIntent) -> Unit, done: () -> Unit) {
+fun RecurrencePanel(state: RecurrenceScreenState, action: (RecurrenceIntent) -> Unit, done: () -> Unit,
+    homeOccurrence: OccurrenceId? = null) {
     var managingRules by remember { mutableStateOf(false) }
     var selectedOccurrenceId by remember { mutableStateOf<OccurrenceId?>(null) }
-    val selectedOccurrence = state.occurrences.firstOrNull { it.id == selectedOccurrenceId }
+    val selectedOccurrence = state.occurrences.firstOrNull {
+        it.id == (homeOccurrence ?: selectedOccurrenceId) &&
+            (homeOccurrence == null || state.notice != RecurrenceNotice.AccessDenied)
+    }
     var editor by remember { mutableStateOf<RecurrenceEditor?>(null) }
     var discard by remember { mutableStateOf(false) }
     var ruleDraft by remember(editor) { mutableStateOf((editor as? RecurrenceEditor.Rule)?.original?.let {
@@ -90,13 +94,14 @@ fun RecurrencePanel(state: RecurrenceScreenState, action: (RecurrenceIntent) -> 
             selectedOccurrenceId = null
         }
     }
+    val leaveOccurrence = { if (homeOccurrence != null) done() else selectedOccurrenceId = null }
     val back = {
         if (!state.busy) {
             when {
                 state.pendingRetry -> done()
                 state.review != null -> action(RecurrenceIntent.CancelReview)
                 editor != null -> discard = true
-                selectedOccurrence != null -> selectedOccurrenceId = null
+                selectedOccurrence != null -> leaveOccurrence()
                 managingRules -> managingRules = false
                 else -> done()
             }
@@ -108,7 +113,7 @@ fun RecurrencePanel(state: RecurrenceScreenState, action: (RecurrenceIntent) -> 
     })
     val overviewScroll = rememberScrollState()
     val secondaryView = state.pendingRetry || state.review != null || state.requiresRefresh ||
-        editor != null || selectedOccurrence != null || managingRules
+        editor != null || selectedOccurrence != null || managingRules || homeOccurrence != null
     val scroll = if (secondaryView) {
         key(state.pendingRetry, state.review != null, state.requiresRefresh, editor, selectedOccurrenceId, managingRules) {
             rememberScrollState()
@@ -117,6 +122,7 @@ fun RecurrencePanel(state: RecurrenceScreenState, action: (RecurrenceIntent) -> 
     Scaffold(modifier = Modifier.fillMaxSize().testTag("recurrence-screen"),
         containerColor = MaterialTheme.colorScheme.background, contentWindowInsets = WindowInsets.safeDrawing,
         topBar = { TopAppBar(title = { Text(when {
+            homeOccurrence != null && editor == null && state.review == null && !state.pendingRetry -> "Upcoming payment"
             !secondaryView -> "Recurrence"
             managingRules && editor == null && state.review == null && !state.pendingRetry -> "Recurring rules"
             selectedOccurrence != null && editor == null && state.review == null && !state.pendingRetry -> "Recurrence"
@@ -187,10 +193,17 @@ fun RecurrencePanel(state: RecurrenceScreenState, action: (RecurrenceIntent) -> 
                         editor = RecurrenceEditor.Payment(selectedOccurrence)
                         action(RecurrenceIntent.Confirm(selectedOccurrence.id, actualPaymentDraft(selectedOccurrence)))
                     },
-                    notPaid = { selectedOccurrenceId = null },
+                    notPaid = leaveOccurrence,
                     changeDueDate = { editor = RecurrenceEditor.Postpone(selectedOccurrence) },
                     skip = { action(RecurrenceIntent.Skip(selectedOccurrence.id)) },
                 )
+                homeOccurrence != null -> {
+                    if (state.writeSucceeded) CuenoraNotice("Saved", "The server confirmed the operation.", NoticeTone.Success)
+                    if (!state.busy && state.notice == null && state.profile != null) Text("This payment is no longer planned.")
+                    if (state.notice != RecurrenceNotice.AccessDenied) {
+                        TextButton(onClick = { action(RecurrenceIntent.Refresh) }, enabled = !state.busy) { Text("Refresh payment") }
+                    }
+                }
                 managingRules -> {
                     TextButton(onClick = { action(RecurrenceIntent.Refresh) }, enabled = !state.busy) { Text("Refresh") }
                     if (state.writeSucceeded) CuenoraNotice("Saved", "The server confirmed the operation. Lists show current server data after refresh.", NoticeTone.Success)

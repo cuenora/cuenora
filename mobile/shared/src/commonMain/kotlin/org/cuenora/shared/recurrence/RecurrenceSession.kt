@@ -40,6 +40,9 @@ data class RecurrenceScreenState(
 data class RecurrenceProfile(val emailVerified: Boolean, val timeZone: String?)
 enum class RecurrenceNotice { AccessDenied, NetworkUnavailable, ServiceUnavailable, InvalidForm, ZoneRequired, WriteUncertain, RequestRejected, RefreshRequired, StorageUnavailable }
 
+/** Identifies a Home preview row; it grants no authority to change the occurrence. */
+data class OccurrenceReviewTarget(val id: OccurrenceId, val ruleId: RuleId)
+
 /**
  * Serializes every profile/resource operation through AuthSession's lock. One instance is
  * bound to one authenticated presentation lifetime; clear() retires it permanently.
@@ -51,6 +54,7 @@ class AuthenticatedRecurrenceSession(
     private val origin: String,
     private val newKey: () -> IdempotencyKey,
     private val today: (zone: String) -> String?,
+    private val reviewTarget: OccurrenceReviewTarget? = null,
 ) {
     private val mutableState = MutableStateFlow(RecurrenceScreenState())
     val state: StateFlow<RecurrenceScreenState> = mutableState.asStateFlow()
@@ -68,8 +72,7 @@ class AuthenticatedRecurrenceSession(
             if (owner == null) {
                 owner = currentOwner
             }
-            pending = journal.read(currentOwner, origin)
-            update { copy(pendingRetry = pending != null, pendingReview = pending?.let(::readPendingReview)) }
+            if (!restorePending(currentOwner)) return@withOwner
             loadResources(context, false)
         }
     }
@@ -93,8 +96,7 @@ class AuthenticatedRecurrenceSession(
             if (owner == null) {
                 owner = currentOwner
             }
-            pending = journal.read(currentOwner, origin)
-            update { copy(pendingRetry = pending != null, pendingReview = pending?.let(::readPendingReview)) }
+            if (!restorePending(currentOwner)) return@withOwner
             seenRuleCursors.clear()
             seenOccurrenceCursors.clear()
             loadResources(context, true)
@@ -187,8 +189,24 @@ class AuthenticatedRecurrenceSession(
         owner = null
     }
 
+    private suspend fun restorePending(currentOwner: OwnerId): Boolean {
+        val saved = journal.read(currentOwner, origin)
+        if (!active()) return false
+        // The Home detail and the full Recurrence screen share the durable journal.
+        // If another screen resolved our pending command, its old review cannot become a new send.
+        val resolvedElsewhere = pending != null && pending?.key != saved?.key
+        pending = saved
+        update {
+            copy(pendingRetry = saved != null, pendingReview = saved?.let(::readPendingReview),
+                review = if (resolvedElsewhere) null else review,
+                issues = if (resolvedElsewhere) emptyList() else issues)
+        }
+        return true
+    }
+
     private suspend fun loadResources(context: BoundContext, preserve: Boolean) {
         val profile = context.profile
+        if (reviewTarget != null) update { copy(occurrences = emptyList()) }
         when (val accountResult = readAllAccounts(owner!!, context.token)) {
             is RepositoryResult.Failure -> fail(accountResult.error, preserve)
             is RepositoryResult.Success -> {
@@ -198,10 +216,13 @@ class AuthenticatedRecurrenceSession(
                 is RepositoryResult.Success -> {
                     if (!active()) return
                     update { copy(profile = RecurrenceProfile(profile.emailVerified, profile.timeZone), accounts = accountResult.value, categories = categoryResult.value, requiresRefresh = false, notice = null) }
-                    val rulesLoaded = loadRules(context, false)
-                    val ruleFailure = if (rulesLoaded) null else state.value.notice
-                    loadOccurrences(context, false)
-                    if (ruleFailure != null) update { copy(notice = ruleFailure) }
+                    if (reviewTarget != null) loadReviewOccurrence(context, reviewTarget)
+                    else {
+                        val rulesLoaded = loadRules(context, false)
+                        val ruleFailure = if (rulesLoaded) null else state.value.notice
+                        loadOccurrences(context, false)
+                        if (ruleFailure != null) update { copy(notice = ruleFailure) }
+                    }
                 }
             }
             }
@@ -260,6 +281,36 @@ class AuthenticatedRecurrenceSession(
                 true
             }
         }
+    }
+
+    private suspend fun loadReviewOccurrence(context: BoundContext, target: OccurrenceReviewTarget) {
+        val repository = HttpRecurrenceRepository(api, RepositoryContext(owner!!, context.token))
+        val cursors = mutableSetOf<String>()
+        var cursor: String? = null
+        repeat(1000) {
+            if (!active()) return
+            val result = repository.occurrences(limit = 100, cursor = cursor, state = OccurrenceState.PLANNED, ruleId = target.ruleId)
+            if (!active()) return
+            when (result) {
+                is RepositoryResult.Failure -> { fail(result.error, false); return }
+                is RepositoryResult.Success -> {
+                    val occurrence = result.value.items.firstOrNull {
+                        it.id == target.id && it.ruleId == target.ruleId && it.state == OccurrenceState.PLANNED
+                    }
+                    if (occurrence != null) {
+                        update { copy(occurrences = listOf(occurrence)) }
+                        return
+                    }
+                    val next = result.value.nextCursor ?: return
+                    if (!cursors.add(next)) {
+                        fail(ApiFailure.InvalidResponse(200, null), false)
+                        return
+                    }
+                    cursor = next
+                }
+            }
+        }
+        fail(ApiFailure.InvalidResponse(200, null), false)
     }
 
     private suspend fun keyed(owner: OwnerId, context: BoundContext, path: String, method: String, body: String) {
