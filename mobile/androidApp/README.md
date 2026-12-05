@@ -273,9 +273,12 @@ financial groups and primary destinations. Planning-date editing is a dialog
 rather than a persistent form. Compact Android navigation calls Transactions
 **Activity** to keep the four labels readable; destination titles remain unchanged.
 Narrow layouts below 360dp and enlarged text retain the destination list. The full
-Pen fidelity pass is still pending, including Home's individual upcoming-payment
-list and deeper recording, recurrence and savings screens; see the
-[execution log](../../odd/tasks/android-alpha.md).
+Home lists generated planned payments through the selected date, including
+overdue and accountless payments. Review opens the existing occurrence detail
+without recording payment; **View recurrence** opens the broader list.
+Projected amounts stay in the planning summary. See the
+[Android alpha plan](../../docs/plans/active/2026-11-15-android-alpha.md) for
+design fidelity and verification status.
 
 ### Update an explicitly selected physical device
 

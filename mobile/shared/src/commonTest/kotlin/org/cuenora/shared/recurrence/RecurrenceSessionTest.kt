@@ -40,6 +40,53 @@ class RecurrenceSessionTest {
         "{\"id\":\"00000000-0000-0000-0000-$id\",\"code\":\"category_${('a'.code + number - 1).toChar()}\",\"kind\":\"expense\",\"name\":\"Category $number\"}"
     }
 
+    @Test fun homeReviewSelectsOnlyTheFreshTargetAcrossPagesWithoutPosting() = runTest {
+        val target = OccurrenceReviewTarget(OccurrenceId(0, 33), RuleId(0, 16))
+        val cursors = mutableListOf<String?>()
+        val requestedRules = mutableListOf<String?>()
+        var stillPlanned = true
+        val occurrence = """{"id":"00000000-0000-0000-0000-000000000021","rule_id":"00000000-0000-0000-0000-000000000010","scheduled_on":"2026-01-31","due_on":"2026-02-05","state":"planned","amount":"12.34","currency":"SEK","account_id":null,"category_id":null,"description":null,"transaction_id":null}"""
+        val engine = MockEngine { request ->
+            assertEquals(HttpMethod.Get, request.method, "Opening or refreshing the review cannot post a payment")
+            val body = when (request.url.encodedPath) {
+                "/v1/me" -> """{"id":"00000000-0000-0000-0000-000000000007","email_verified":true,"time_zone":"Europe/Stockholm"}"""
+                "/v1/accounts" -> """{"accounts":[],"next_cursor":null}"""
+                "/v1/categories" -> """{"categories":[$categories]}"""
+                "/v1/recurring-occurrences" -> {
+                    val cursor = request.url.parameters["cursor"]
+                    cursors += cursor
+                    requestedRules += request.url.parameters["rule_id"]
+                    assertEquals("planned", request.url.parameters["state"])
+                    when {
+                        !stillPlanned -> """{"occurrences":[],"next_cursor":null}"""
+                        cursor == null -> """{"occurrences":[${occurrence.replace("000000000021", "000000000020")}],"next_cursor":"next"}"""
+                        else -> """{"occurrences":[$occurrence],"next_cursor":null}"""
+                    }
+                }
+                else -> error("Unexpected request")
+            }
+            respond(body, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
+        }
+        val api = ApiClient(engine, "https://example.invalid")
+        val journal = Journal()
+        try {
+            val session = auth(); session.login("person@example.test", "secret")
+            val review = AuthenticatedRecurrenceSession(session, api, journal, "https://example.invalid",
+                { IdempotencyKey("unused") }, { "2026-11-09" }, reviewTarget = target)
+            review.load()
+            assertEquals(listOf(target.id), review.state.value.occurrences.map { it.id })
+            assertNull(review.state.value.review)
+            assertNull(journal.saved)
+            stillPlanned = false
+            review.refresh()
+            assertTrue(review.state.value.occurrences.isEmpty())
+            review.prepareSkip(target.id)
+            assertNull(review.state.value.review, "A removed occurrence cannot become actionable")
+            assertEquals(listOf(null, "next", null), cursors)
+            assertEquals(List<String?>(3) { "00000000-0000-0000-0000-000000000010" }, requestedRules)
+        } finally { api.close(); engine.close() }
+    }
+
     @Test fun invalidRuleReviewNeverSendsMutation() = runTest {
         val methods = mutableListOf<Pair<String, String>>()
         val engine = MockEngine { request ->
@@ -107,8 +154,9 @@ class RecurrenceSessionTest {
             assertTrue(recurrence.state.value.pendingRetry)
             assertEquals(posts.first().first, journal.saved?.key?.value)
             assertNotNull(journal.saved)
-            recurrence.clear()
-            val restored = authenticatedRecurrenceSession(auth, api, journal, "https://example.invalid", { IdempotencyKey("must_not_replace_original") }) { "2026-11-09" }
+            val restored = AuthenticatedRecurrenceSession(auth, api, journal, "https://example.invalid",
+                { IdempotencyKey("must_not_replace_original") }, { "2026-11-09" },
+                reviewTarget = OccurrenceReviewTarget(OccurrenceId(0, 33), RuleId(0, 16)))
             restored.load()
             assertTrue(restored.state.value.pendingRetry)
             assertEquals(RecurrenceReview.CreateRule(RecurrenceRuleDraft("12.34", Currency.SEK, "monthly", "2026-11-01", null,
@@ -120,6 +168,12 @@ class RecurrenceSessionTest {
             assertFalse(restored.state.value.pendingRetry)
             assertNull(restored.state.value.pendingReview)
             assertTrue(restored.state.value.writeSucceeded)
+
+            recurrence.load()
+            assertFalse(recurrence.state.value.pendingRetry)
+            assertNull(recurrence.state.value.review, "Returning to the original screen must not resurrect the resolved review")
+            recurrence.submitReviewed()
+            assertEquals(2, posts.size, "Never create a new command after another screen resolved the original")
         } finally { api.close(); engine.close() }
     }
 

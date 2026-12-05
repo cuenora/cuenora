@@ -93,6 +93,7 @@ class MainActivity : ComponentActivity() {
                     val planningReader = remember { authentication.newPlanningReader() }
                     val planning = remember { org.cuenora.shared.planning.PlanningSession(planningReader) }
                     val insights = remember { authentication.newInsights() }
+                    val categoryHistory = remember { authentication.newHistoryReader() }
                     val presentationActive = remember { mutableStateOf(true) }
                     DisposableEffect(planning, insights) {
                         onDispose {
@@ -126,6 +127,7 @@ class MainActivity : ComponentActivity() {
                     val startSavingsReceipt = remember { mutableStateOf(false) }
                     val recurrence = remember { authentication.newRecurrence() }
                     val showRecurrence = remember { mutableStateOf(false) }
+                    val homePaymentReview = remember { mutableStateOf<org.cuenora.shared.recurrence.OccurrenceReviewTarget?>(null) }
                     DisposableEffect(recurrence) { onDispose { recurrence.clear() } }
                     val recordingState = recording.state.collectAsState().value
                     val onboardingState = onboarding.state.collectAsState().value
@@ -176,11 +178,22 @@ class MainActivity : ComponentActivity() {
                                         org.cuenora.android.ui.PlanningScreen(planning, authentication::execute,
                                             accounts = { navigate(org.cuenora.android.ui.Destination.Accounts) },
                                             recurrences = { showRecurrence.value = true },
+                                            upcomingContent = { snapshot ->
+                                                org.cuenora.android.ui.HomeUpcomingPayments(
+                                                    snapshot, planningReader::upcomingPayments,
+                                                    review = { homePaymentReview.value = it },
+                                                    viewRecurrence = { showRecurrence.value = true },
+                                                )
+                                            },
                                             profileTimeZone = onboardingState.profile?.timeZone,
                                             savings = { showSavingsOverview.value = true })
                                     }, insightsContent = {
                                         val navigate = org.cuenora.android.ui.LocalDestinationNavigation.current
-                                        org.cuenora.android.ui.InsightsScreen(insights, authentication::execute) { from, to, category ->
+                                        org.cuenora.android.ui.InsightsScreen(
+                                            insights, authentication::execute, categoryHistory, planning = planning,
+                                            onAccounts = { navigate(org.cuenora.android.ui.Destination.Accounts) },
+                                            onSavings = { showSavingsOverview.value = true },
+                                        ) { from, to, category ->
                                             authentication.execute {
                                                 if (!presentationActive.value || history.state.value.busy) return@execute
                                                 history.openFilters()
@@ -228,7 +241,14 @@ class MainActivity : ComponentActivity() {
                                     }
                                 })
                         }
-                        if (showRecurrence.value) {
+                        val paymentTarget = homePaymentReview.value
+                        if (paymentTarget != null) {
+                            val review = remember(paymentTarget) { authentication.newOccurrenceReview(paymentTarget) }
+                            DisposableEffect(review) { onDispose { review.clear() } }
+                            org.cuenora.android.ui.RecurrenceScreen(review, authentication::execute,
+                                changed = { authentication.execute { refreshFinancialViews() } },
+                                done = { homePaymentReview.value = null }, homeOccurrence = paymentTarget.id)
+                        } else if (showRecurrence.value) {
                             org.cuenora.android.ui.RecurrenceScreen(recurrence, authentication::execute,
                                 changed = { authentication.execute { refreshFinancialViews() } },
                                 done = { showRecurrence.value = false })

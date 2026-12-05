@@ -104,16 +104,7 @@ private fun TransactionHistoryScreen(
                 save = { patch -> submitEdit { expenseEdit.save(selected.id, patch) } })
         }
     } else if (selected != null) {
-        Column(Modifier.fillMaxSize().testTag("transaction-detail").verticalScroll(rememberScrollState())
-            .padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            TextButton(onClick = { selectedId = null }) { Text("← Transactions") }
-            Text(transactionTitle(selected, state), style = MaterialTheme.typography.headlineMedium,
-                modifier = Modifier.semantics { heading() })
-            Text("Recorded ${transactionKind(selected.kind).lowercase()}")
-            Text(transactionAmounts(selected), style = MaterialTheme.typography.titleLarge, fontFamily = UiFont)
-            Text("Business date")
-            Text(overviewDate(selected.occurredOn))
-            TransactionMetadata(selected, state)
+        TransactionRecordDetail(selected, state, backLabel = "Transactions", back = { selectedId = null }) {
             editStatus?.let { Text(it) }
             if (expenseEdit != null && editPending) {
                 TextButton(onClick = { submitEdit { expenseEdit.retry() } }, enabled = !editBusy) {
@@ -210,6 +201,28 @@ private fun TransactionHistoryScreen(
     } }
 }
 
+@Composable
+internal fun TransactionRecordDetail(
+    event: Transaction,
+    state: TransactionBrowserState,
+    backLabel: String,
+    back: () -> Unit,
+    actions: @Composable ColumnScope.() -> Unit = {},
+) {
+    Column(Modifier.fillMaxSize().testTag("transaction-detail").verticalScroll(rememberScrollState())
+        .padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        TextButton(onClick = back) { Text("← $backLabel") }
+        Text(transactionTitle(event, state), style = MaterialTheme.typography.headlineMedium,
+            modifier = Modifier.semantics { heading() })
+        Text("Recorded ${transactionKind(event.kind).lowercase()}")
+        Text(transactionAmounts(event), style = MaterialTheme.typography.titleLarge, fontFamily = UiFont)
+        Text("Business date")
+        Text(overviewDate(event.occurredOn))
+        TransactionMetadata(event, state)
+        actions()
+    }
+}
+
 private fun transactionTitle(event: Transaction, state: TransactionBrowserState): String =
     event.description?.takeIf { it.isNotBlank() } ?: when (event.kind) {
         TransactionKind.TRANSFER -> "${event.accountId?.let { accountLabel(it, state) }} → ${event.destinationAccountId?.let { accountLabel(it, state) }}"
@@ -255,7 +268,7 @@ private fun filterSummary(state: TransactionBrowserState): String {
         (draft.kind?.let { " · ${transactionKind(it)}" } ?: "") +
         (draft.currency?.let { " · ${it.name}" } ?: "")
 }
-private fun overviewDate(date: BusinessDate): String {
+internal fun overviewDate(date: BusinessDate): String {
     val locale = Locale.getDefault()
     // UTC is only a formatting anchor: a business date is not a device-zone instant.
     val calendar = GregorianCalendar(TimeZone.getTimeZone("UTC"), locale).apply {

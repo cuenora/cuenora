@@ -668,3 +668,77 @@ instrumentation tests passed. APK builds, lint and repository validation
 passed. The review tests cover a different-currency receiver, a mismatched
 owner, an unrepresentable result, and uncertain retry without a new
 projection. No physical device or live backend was used.
+
+### Insights period overview fidelity (P11.10)
+
+Pen frame `dmBaV` groups inclusive business-date and currency controls,
+realized income/spending, net flow, category shares, and current recorded
+balances. Category amounts and percentages remain readable without the bars.
+The balance section uses the existing Home snapshot for the selected currency;
+savings is a subset, not an additional amount, and changing the report period
+does not redefine current balances. The report still includes accountless
+activity, but its API does not expose a separate accountless subtotal.
+
+The existing monthly trends and broader period transaction-history links remain
+available. Category links now open the dedicated detail described below.
+
+Verification: both new behavior tests failed on the previous screen. All five
+focused Insights tests and the full 221-test Android instrumentation suite
+passed on an isolated API 37 emulator. APK builds, lint, and repository
+validation passed. No physical device or live backend was used.
+
+### Insights category detail fidelity (P11.10)
+
+Pen frame `SI8Ki` opens from Spending by category and keeps the selected
+business-date period, currency, recorded category spending, and percentage.
+The contributor list reuses owner-scoped transaction history, restricted to
+posted expenses for the exact selection. Accountless expenses are included.
+Uncategorized scans the date/currency expense pages for null-category rows;
+an empty filtered page can still have more results. Report totals and history
+pages are separate reads, not a single snapshot.
+
+Selecting a contributor opens the existing read-only record presentation and
+Back returns to the category. **Change report filters** returns to Insights
+without changing the main Transactions tab's filter or adding an API option.
+
+Verification: two new behavior tests failed on the previous screen. All eight
+focused Insights tests and the full 224-test Android instrumentation suite
+passed on an isolated API 37 emulator. APK builds, lint, repository validation,
+and independent transaction-detail compatibility and offline build checks
+passed. No physical device or live backend was used.
+
+### Home upcoming-payment rows (P11.10)
+
+The `BF49A` Home overview now shows generated planned occurrences through the
+selected planning date, inclusive, including overdue and accountless payments.
+Rows keep their recorded amount/currency and identify the source account when
+available. Explicit pagination uses the existing due-date-ordered endpoint;
+projected payments remain in the planning summary, not in the occurrence list.
+
+Review opens the existing occurrence detail after an authenticated, fresh lookup
+of the exact occurrence. Opening or leaving a row never records payment. Back
+and **Not paid yet** return to Home. **View recurrence** still opens the broader
+flow without replacing its filters. An occurrence that is no longer planned
+does not offer payment actions. Pending-operation recovery and posting continue
+to use the original recurrence workflow. If one screen resolves a pending
+operation, returning to the other screen does not resurrect its old review.
+
+Verification: two new UI tests failed on the previous screen, and a shared
+test reproduced a stale review after cross-screen recovery before the fix.
+All 13 focused tests, the full 226-test Android instrumentation run on an
+isolated API 37 emulator, and an additional toolbar Back regression passed.
+Shared suites passed on Android host (254) and iOS simulator (255). APK builds,
+standalone lint, repository validation, and independent verification passed.
+No physical device or live backend was used. If a postponed occurrence
+invalidates a pagination cursor, **Refresh planning** restarts the list.
+
+Accounts with complete coverage and neither pending nor projected payments use
+a compact outlined planning card. The account heading, metadata, balance and
+date-scoped status align with the other account cards without adding a warning,
+zero payment rows or a redundant estimate. Cards with commitments or incomplete
+coverage retain their existing presentation.
+
+Verification: the inset regression failed on the old flat row, then passed.
+All six focused tests and all 228 Android instrumentation tests passed on an
+isolated API 37 emulator. The 320 dp dark capture at 150% font scale was
+visually checked. APK builds, lint, and repository validation passed.

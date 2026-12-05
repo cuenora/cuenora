@@ -26,7 +26,7 @@ fun PlanningScreen(
     submit: (suspend () -> Unit) -> Unit,
     accounts: (() -> Unit)? = null,
     recurrences: (() -> Unit)? = null,
-    upcomingContent: (@Composable () -> Unit)? = null,
+    upcomingContent: (@Composable (AccountPlanning) -> Unit)? = null,
     profileTimeZone: String? = null,
     savings: (() -> Unit)? = null,
 ) {
@@ -73,7 +73,7 @@ fun PlanningScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("Upcoming payments", style = MaterialTheme.typography.titleLarge,
                         modifier = Modifier.semantics { heading() })
-                    if (upcomingContent != null) upcomingContent()
+                    if (upcomingContent != null) upcomingContent(data)
                     if (data.unassigned.any { it.pendingTotal != "0.00" || it.projectedTotal != "0.00" || !it.complete }) {
                         FinancialSection("Unassigned payment commitments") {
                             Text("Not deducted from any account.", style = MaterialTheme.typography.bodySmall)
@@ -167,11 +167,19 @@ private fun HomeAccountPlanning(account: PlanningAccount, index: Int) {
     val shortfall = account.planningDifference?.startsWith('-') == true
     val noPending = account.complete && account.pendingTotal == "0.00" && account.projectedTotal == "0.00"
     if (noPending) {
-        Column(Modifier.fillMaxWidth().testTag("home-no-pending-$index"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            FinancialMetric(account.name, account.currency.name, account.currentBalance)
-            if (account.type == AccountType.SAVINGS || account.status == AccountStatus.ARCHIVED) HomeAccountMetadata(account)
-            Text("No pending payments through this date.", style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Surface(Modifier.fillMaxWidth().testTag("home-no-pending-$index"), shape = MaterialTheme.shapes.medium,
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(account.name, style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.semantics { heading() })
+                    HomeAccountMetadata(account)
+                }
+                FinancialMetric("Recorded balance", account.currency.name, account.currentBalance)
+                Text("No pending or projected payments through this date.", style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     } else {
         Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium,
