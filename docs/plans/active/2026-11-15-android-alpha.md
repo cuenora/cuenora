@@ -668,3 +668,41 @@ instrumentation tests passed. APK builds, lint and repository validation
 passed. The review tests cover a different-currency receiver, a mismatched
 owner, an unrepresentable result, and uncertain retry without a new
 projection. No physical device or live backend was used.
+
+### Insights period overview fidelity (P11.10)
+
+Pen frame `dmBaV` groups inclusive business-date and currency controls,
+realized income/spending, net flow, category shares, and current recorded
+balances. Category amounts and percentages remain readable without the bars.
+The balance section uses the existing Home snapshot for the selected currency;
+savings is a subset, not an additional amount, and changing the report period
+does not redefine current balances. The report still includes accountless
+activity, but its API does not expose a separate accountless subtotal.
+
+The existing monthly trends and broader period transaction-history links remain
+available. Category links now open the dedicated detail described below.
+
+Verification: both new behavior tests failed on the previous screen. All five
+focused Insights tests and the full 221-test Android instrumentation suite
+passed on an isolated API 37 emulator. APK builds, lint, and repository
+validation passed. No physical device or live backend was used.
+
+### Insights category detail fidelity (P11.10)
+
+Pen frame `SI8Ki` opens from Spending by category and keeps the selected
+business-date period, currency, recorded category spending, and percentage.
+The contributor list reuses owner-scoped transaction history, restricted to
+posted expenses for the exact selection. Accountless expenses are included.
+Uncategorized scans the date/currency expense pages for null-category rows;
+an empty filtered page can still have more results. Report totals and history
+pages are separate reads, not a single snapshot.
+
+Selecting a contributor opens the existing read-only record presentation and
+Back returns to the category. **Change report filters** returns to Insights
+without changing the main Transactions tab's filter or adding an API option.
+
+Verification: two new behavior tests failed on the previous screen. All eight
+focused Insights tests and the full 224-test Android instrumentation suite
+passed on an isolated API 37 emulator. APK builds, lint, repository validation,
+and independent transaction-detail compatibility and offline build checks
+passed. No physical device or live backend was used.

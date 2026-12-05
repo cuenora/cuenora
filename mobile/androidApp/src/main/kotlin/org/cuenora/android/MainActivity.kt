@@ -93,6 +93,7 @@ class MainActivity : ComponentActivity() {
                     val planningReader = remember { authentication.newPlanningReader() }
                     val planning = remember { org.cuenora.shared.planning.PlanningSession(planningReader) }
                     val insights = remember { authentication.newInsights() }
+                    val categoryHistory = remember { authentication.newHistoryReader() }
                     val presentationActive = remember { mutableStateOf(true) }
                     DisposableEffect(planning, insights) {
                         onDispose {
@@ -180,7 +181,11 @@ class MainActivity : ComponentActivity() {
                                             savings = { showSavingsOverview.value = true })
                                     }, insightsContent = {
                                         val navigate = org.cuenora.android.ui.LocalDestinationNavigation.current
-                                        org.cuenora.android.ui.InsightsScreen(insights, authentication::execute) { from, to, category ->
+                                        org.cuenora.android.ui.InsightsScreen(
+                                            insights, authentication::execute, categoryHistory, planning = planning,
+                                            onAccounts = { navigate(org.cuenora.android.ui.Destination.Accounts) },
+                                            onSavings = { showSavingsOverview.value = true },
+                                        ) { from, to, category ->
                                             authentication.execute {
                                                 if (!presentationActive.value || history.state.value.busy) return@execute
                                                 history.openFilters()
