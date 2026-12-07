@@ -61,4 +61,20 @@ class SettingsNavigationTest {
 
         compose.runOnIdle { assertEquals(0, signOutCalls) }
     }
+
+    @Test fun settingsHasAnExplicitBackActionThatReturnsToTheOriginatingTab() {
+        var signOutCalls = 0
+        renderWithSessionAction(SessionNavigationAction(true, "Sign out") { signOutCalls++ })
+
+        compose.onNodeWithTag("nav-Accounts").performClick()
+        compose.onNodeWithContentDescription("Settings").performClick()
+        compose.onNodeWithText("Session").assertIsDisplayed()
+        compose.onNodeWithTag("settings-back").performClick()
+
+        compose.onNodeWithTag("settings-panel").assertDoesNotExist()
+        compose.onNodeWithTag("nav-Accounts").assertIsDisplayed()
+        compose.onNodeWithTag("destination-title").assertIsDisplayed()
+        compose.onNodeWithText("Accounts will be connected in a later roadmap task.").assertIsDisplayed()
+        compose.runOnIdle { assertEquals(0, signOutCalls) }
+    }
 }

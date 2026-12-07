@@ -742,3 +742,29 @@ Verification: the inset regression failed on the old flat row, then passed.
 All six focused tests and all 228 Android instrumentation tests passed on an
 isolated API 37 emulator. The 320 dp dark capture at 150% font scale was
 visually checked. APK builds, lint, and repository validation passed.
+
+### Session settings (P11.01)
+
+The Settings gear opens a full-screen session view over the current tab.
+Back returns to that tab without discarding its state. Sign-out uses the
+existing guarded session action; no new preferences or permissions are added.
+
+Verification: Settings navigation and chrome checks passed in the focused
+Android instrumentation run on an isolated API 37 emulator.
+
+### Home first-use (P11.10)
+
+Home uses Pen frame `j0THl` only when owner-scoped account and unfiltered
+activity reads both confirm an empty list. Add account leads; direct income
+and expense actions reuse the existing recording workflow without selecting an
+account. An unavailable or inconclusive check leaves the ordinary Home available.
+Returning after a financial change rechecks the empty state. A read that can
+renew the session runs in the application scope; leaving Home discards any
+late result without interrupting an in-flight renewal.
+
+Verification: 15 focused and 232 full Android instrumentation tests passed
+on an isolated API 37 emulator, along with 255 shared Android host tests.
+Independent review then found the renewal-cancellation edge. The new
+regression failed before the scope correction, and all four first-use tests,
+APK builds, lint and the independent targeted recheck passed afterward.
+The full suite was not rerun after that bounded correction.

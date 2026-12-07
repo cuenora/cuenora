@@ -45,6 +45,7 @@ class RecordingSession(
     private var requestedKind = TransactionKind.EXPENSE
 
     suspend fun begin(account: Account? = null) = begin(account, TransactionKind.EXPENSE)
+    suspend fun beginIncome() = begin(null, TransactionKind.INCOME)
     suspend fun beginTransfer() = begin(null, TransactionKind.TRANSFER)
 
     private suspend fun begin(account: Account?, kind: TransactionKind) {
