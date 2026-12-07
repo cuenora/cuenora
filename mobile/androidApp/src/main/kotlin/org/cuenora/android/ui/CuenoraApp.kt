@@ -216,7 +216,6 @@ fun CuenoraApp(accountsContent: (@Composable () -> Unit)? = null, transactionsCo
                 onDismiss = { showSettings = false },
             )
         }
-        BackHandler(enabled = showSettings) { showSettings = false }
         BackHandler(enabled = showDestinations) { showDestinations = false }
     }
 }
