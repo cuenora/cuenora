@@ -43,6 +43,16 @@ class RecordingSessionTest {
     private fun form(kind: TransactionKind = TransactionKind.EXPENSE) =
         TransactionForm(kind, "12.34", Currency.SEK, "2026-11-08", description = "Synthetic")
 
+    @Test fun directIncomeStartsAnAccountlessDraftWithoutPosting() = runTest {
+        val backend = Backend()
+        val flow = session(backend, Store())
+        flow.beginIncome()
+        assertEquals(RecordingStage.Form, flow.state.value.stage)
+        assertEquals(TransactionKind.INCOME, flow.state.value.form.kind)
+        assertNull(flow.state.value.form.accountId)
+        assertEquals(0, backend.posts)
+    }
+
     @Test fun incomeAndExpenseRequireReviewAndSupportNoAccount() = runTest {
         for (kind in listOf(TransactionKind.INCOME, TransactionKind.EXPENSE)) {
             val backend = Backend(); val store = Store(); val flow = session(backend, store)

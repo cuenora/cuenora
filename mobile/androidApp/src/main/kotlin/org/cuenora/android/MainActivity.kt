@@ -14,6 +14,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import org.cuenora.android.ui.AuthenticationRootWithContent
 import org.cuenora.android.ui.OnboardingRoot
@@ -29,6 +30,8 @@ import org.cuenora.shared.auth.AuthPhase
 import org.cuenora.shared.domain.AccountType
 import org.cuenora.android.ui.AccountCreationHost
 import org.cuenora.android.ui.SavingsOverviewScreen
+import org.cuenora.android.ui.HomeFirstUse
+import org.cuenora.shared.onboarding.OnboardingStage
 import org.cuenora.android.ui.Destination
 import org.cuenora.android.ui.DestinationRequest
 import org.cuenora.android.ui.LocalDestinationRequest
@@ -90,6 +93,10 @@ class MainActivity : ComponentActivity() {
                     DisposableEffect(transactionVoid) { onDispose { transactionVoid.clear() } }
                     val history = remember { org.cuenora.android.ui.TransactionBrowser(authentication.newHistoryReader()) }
                     DisposableEffect(history) { onDispose { history.clear() } }
+                    val firstUseHistory = remember { authentication.newHistoryReader() }
+                    val homeRevision = remember { mutableIntStateOf(0) }
+                    val addFromHome = remember { mutableStateOf(false) }
+                    val recordFromHome = remember { mutableStateOf(false) }
                     val planningReader = remember { authentication.newPlanningReader() }
                     val planning = remember { org.cuenora.shared.planning.PlanningSession(planningReader) }
                     val insights = remember { authentication.newInsights() }
@@ -104,6 +111,7 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     suspend fun refreshFinancialViews() {
+                        homeRevision.intValue++
                         accounts.refresh()
                         history.refresh()
                         planning.refresh()
@@ -139,8 +147,15 @@ class MainActivity : ComponentActivity() {
                     }
                     androidx.compose.foundation.layout.Box {
                         AccountCreationHost(onboarding, authentication::execute,
-                            finished = { authentication.execute { onboarding.load(); refreshFinancialViews() } },
-                            backLabel = if (showSavingsOverview.value) "Savings" else "Accounts") { create, enabled ->
+                            finished = {
+                                addFromHome.value = false
+                                authentication.execute { onboarding.load(); refreshFinancialViews() }
+                            },
+                            backLabel = when {
+                                addFromHome.value -> "Home"
+                                showSavingsOverview.value -> "Savings"
+                                else -> "Accounts"
+                            }) { create, enabled ->
                             val add: () -> Unit = { create(AccountType.NORMAL) }
                             if (showSavingsOverview.value) {
                                 SavingsOverviewScreen(accounts, authentication::execute,
@@ -175,18 +190,37 @@ class MainActivity : ComponentActivity() {
                                     addAccount = add, addAccountEnabled = enabled,
                                     homeContent = {
                                         val navigate = org.cuenora.android.ui.LocalDestinationNavigation.current
-                                        org.cuenora.android.ui.PlanningScreen(planning, authentication::execute,
-                                            accounts = { navigate(org.cuenora.android.ui.Destination.Accounts) },
-                                            recurrences = { showRecurrence.value = true },
-                                            upcomingContent = { snapshot ->
-                                                org.cuenora.android.ui.HomeUpcomingPayments(
-                                                    snapshot, planningReader::upcomingPayments,
-                                                    review = { homePaymentReview.value = it },
-                                                    viewRecurrence = { showRecurrence.value = true },
-                                                )
+                                        HomeFirstUse(
+                                            eligible = onboardingState.stage == OnboardingStage.Empty,
+                                            history = firstUseHistory,
+                                            revision = homeRevision.intValue,
+                                            submit = authentication::execute,
+                                            addAccount = { addFromHome.value = true; add() },
+                                            addEnabled = enabled,
+                                            recordIncome = {
+                                                recordFromHome.value = true
+                                                authentication.execute { recording.beginIncome() }
                                             },
-                                            profileTimeZone = onboardingState.profile?.timeZone,
-                                            savings = { showSavingsOverview.value = true })
+                                            recordExpense = {
+                                                recordFromHome.value = true
+                                                authentication.execute { recording.begin() }
+                                            },
+                                            viewTransactions = { navigate(Destination.Transactions) },
+                                            viewRecurrence = { showRecurrence.value = true },
+                                        ) {
+                                            org.cuenora.android.ui.PlanningScreen(planning, authentication::execute,
+                                                accounts = { navigate(org.cuenora.android.ui.Destination.Accounts) },
+                                                recurrences = { showRecurrence.value = true },
+                                                upcomingContent = { snapshot ->
+                                                    org.cuenora.android.ui.HomeUpcomingPayments(
+                                                        snapshot, planningReader::upcomingPayments,
+                                                        review = { homePaymentReview.value = it },
+                                                        viewRecurrence = { showRecurrence.value = true },
+                                                    )
+                                                },
+                                                profileTimeZone = onboardingState.profile?.timeZone,
+                                                savings = { showSavingsOverview.value = true })
+                                        }
                                     }, insightsContent = {
                                         val navigate = org.cuenora.android.ui.LocalDestinationNavigation.current
                                         org.cuenora.android.ui.InsightsScreen(
@@ -255,7 +289,12 @@ class MainActivity : ComponentActivity() {
                         }
                         if (recordingState.stage != org.cuenora.shared.recording.RecordingStage.Closed) {
                             org.cuenora.android.ui.RecordingScreen(recording, authentication::execute,
-                                backLabel = if (showSavingsOverview.value || savingsAccount != null) "Savings" else "Transactions") {
+                                backLabel = when {
+                                    recordFromHome.value -> "Home"
+                                    showSavingsOverview.value || savingsAccount != null -> "Savings"
+                                    else -> "Transactions"
+                                }) {
+                                recordFromHome.value = false
                                 recording.cancel()
                                 authentication.execute { refreshFinancialViews() }
                             }
