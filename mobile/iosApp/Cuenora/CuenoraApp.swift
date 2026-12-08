@@ -7,6 +7,7 @@ struct CuenoraApp: App {
         WindowGroup {
             Text(SharedModule.shared.name)
                 .padding()
+                .accessibilityIdentifier("host.sharedModule")
         }
     }
 }

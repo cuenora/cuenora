@@ -1,11 +1,11 @@
-# Minimal iOS host
+# Cuenora for iOS
 
-P10.02 adds the native SwiftUI `Cuenora` app. Its only content is
-`SharedModule.shared.name` imported from `CuenoraShared`; it does not duplicate
-shared behavior, make network requests or implement the product design system.
+The SwiftUI host runs the existing Kotlin Multiplatform module and displays its
+name on launch (P12.01). No authentication or financial screens are connected.
+
 The development bundle ID `org.cuenora.ios` and iOS 15 minimum are provisional,
-not App Store reservations or a release support promise. Only ARM64 device and
-simulator builds are configured.
+  not App Store reservations or a release support promise. Only ARM64 device and
+  simulator builds are configured.
 
 ## Build without signing
 
@@ -42,7 +42,14 @@ no simulator/device was launched, no signing performed and no backend contacted.
 Shared tests were subsequently added in P10.03; later iOS work extends this
 project, not a competing host.
 
-## App-hosted Keychain tests
+## Simulator tests
+
+The shared scheme runs a host-launch UI smoke test and the
+app-hosted Keychain tests. Always use a new disposable simulator.
+Use `-only-testing:CuenoraUITests` for UI tests or
+`-only-testing:CuenoraSessionTests` for Keychain tests.
+
+### App-hosted Keychain tests
 
 P10.07 adds `CuenoraSessionTests` to the existing scheme. These six Swift XCTest
 cases call the shared public SessionStore API, including pair replacement/clear,
