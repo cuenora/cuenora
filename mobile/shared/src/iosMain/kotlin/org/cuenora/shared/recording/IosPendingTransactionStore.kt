@@ -6,7 +6,6 @@ import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.usePinned
 import kotlinx.coroutines.CancellationException
 import org.cuenora.shared.domain.OwnerId
-import org.cuenora.shared.repository.TransactionCreateCommand
 import org.cuenora.shared.session.copyKeychainResult
 import org.cuenora.shared.session.keychainDictionary
 import org.cuenora.shared.session.keychainString
@@ -39,7 +38,6 @@ internal class IosPendingTransactionStore(origin: String) : PendingTransactionSt
     }
 
     override suspend fun save(pending: PendingTransaction) = storage {
-        require(pending.command is TransactionCreateCommand.Income || pending.command is TransactionCreateCommand.Expense)
         val record = pending.encode()
         val bytes = record.encodeToByteArray()
         require(bytes.size in 1..MAX_RECORD_BYTES)
@@ -84,7 +82,6 @@ internal class IosPendingTransactionStore(origin: String) : PendingTransactionSt
             bytes.usePinned { memcpy(it.addressOf(0), source, length.toULong()) }
             PendingTransaction.decode(bytes.decodeToString(throwOnInvalidSequence = true)).also {
                 require(it.owner == owner)
-                require(it.command is TransactionCreateCommand.Income || it.command is TransactionCreateCommand.Expense)
             }
         } finally {
             CFRelease(result)

@@ -350,7 +350,7 @@ final class AuthFixture {
     private var savedAccount: [String: String]?
     private var accountAccessRevoked = false
 
-    enum AccountMode { case existing, empty, needsVerification, ambiguous, browsing, browsingRecovery }
+    enum AccountMode { case existing, empty, needsVerification, ambiguous, browsing, browsingRecovery, transfers }
     var browseRequests: [String] { queue.sync { listingPaths } }
     func revokeAccountAccess() { queue.sync { accountAccessRevoked = true } }
 
@@ -454,7 +454,7 @@ final class AuthFixture {
                 "time_zone": zone as Any? ?? NSNull(),
             ]))
         case "/v1/accounts?limit=1" where value("Authorization") == "Bearer fixture-access" && verified:
-            let accounts: [[String: String]] = [.existing, .browsing, .browsingRecovery].contains(accountMode) ? [[
+            let accounts: [[String: String]] = [.existing, .browsing, .browsingRecovery, .transfers].contains(accountMode) ? [[
                 "id": "00000000-0000-4000-8000-000000000002",
                 "name": "Existing account", "account_type": "normal", "currency": "SEK",
                 "status": "active", "balance": "0.00",
@@ -471,7 +471,13 @@ final class AuthFixture {
             let accounts: [[String: String]] = accountMode == .empty ? [] : [[
                 "id": "00000000-0000-4000-8000-000000000011", "name": "Everyday",
                 "account_type": "normal", "currency": "SEK", "status": "active", "balance": "-12.34",
-            ]]
+            ]] + (accountMode == .transfers ? [[
+                "id": "00000000-0000-4000-8000-000000000014", "name": "Euro account",
+                "account_type": "normal", "currency": "EUR", "status": "active", "balance": "0.00",
+            ], [
+                "id": "00000000-0000-4000-8000-000000000015", "name": "SEK savings",
+                "account_type": "savings", "currency": "SEK", "status": "active", "balance": "0.00",
+            ]] : [])
             reply = ("200 OK", Self.json(["accounts": accounts, "next_cursor": NSNull()]))
         case "/v1/categories" where value("Authorization") == "Bearer fixture-access" && verified:
             reply = ("200 OK", #"{"categories":[]}"#)
@@ -489,9 +495,16 @@ final class AuthFixture {
                 } else if uncertainTransaction && (key != recorded[0].key || body != recorded[0].body) {
                     reply = ("409 Conflict", "{}")
                 } else {
-                    let result = fields.merging([
+                    var result = fields.merging([
                         "id": "00000000-0000-4000-8000-000000000031", "state": "posted",
                     ]) { _, fixtureValue in fixtureValue }
+                    if fields["kind"] as? String == "transfer" { result["category_id"] = NSNull() }
+                    if fields["quoted_rate"] as? String == "000.0900", fields["received_amount"] as? String == "17.95" {
+                        result["quoted_rate"] = "0.09"
+                        result["rate_comparison"] = [
+                            "indicative_received_amount": "18.00", "difference": "-0.05", "mismatch": true,
+                        ] as [String: Any]
+                    }
                     reply = ("201 Created", Self.json(result))
                 }
             } else {

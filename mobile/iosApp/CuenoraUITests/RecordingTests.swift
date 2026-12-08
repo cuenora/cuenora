@@ -80,6 +80,124 @@ final class RecordingTests: XCTestCase {
         XCTAssertEqual(first.body, fixture.transactionWrites.last?.body)
     }
 
+    func testCrossCurrencyTransferReviewsQuoteAndConfirmsActualAmounts() throws {
+        let fixture = try AuthFixture(accountMode: .transfers, uncertainTransaction: true)
+        let app = signIn(fixture)
+        let entry = app.buttons["recording.transfer"]
+        guard entry.waitForExistence(timeout: 8) else { return XCTFail("Missing transfer entry") }
+        entry.tap()
+
+        let source = app.buttons["recording.transfer.source"]
+        guard source.waitForExistence(timeout: 8) else { return XCTFail("Missing transfer source") }
+        source.tap()
+        app.buttons["Everyday (SEK)"].tap()
+        app.buttons["recording.transfer.destination"].tap()
+        app.buttons["Euro account (EUR)"].tap()
+        app.textFields["recording.transfer.sentAmount"].tap()
+        app.textFields["recording.transfer.sentAmount"].typeText("200")
+        app.textFields["recording.transfer.receivedAmount"].tap()
+        app.textFields["recording.transfer.receivedAmount"].typeText("17.95")
+        app.textFields["recording.transfer.quotedRate"].tap()
+        app.textFields["recording.transfer.quotedRate"].typeText("000.0900")
+        app.buttons["recording.dismissKeyboard"].tap()
+        app.buttons["recording.transfer.review"].tap()
+
+        let warning = app.staticTexts["recording.transfer.rateWarning"]
+        XCTAssertTrue(warning.waitForExistence(timeout: 8))
+        XCTAssertTrue(warning.label.contains("18.00 EUR"))
+        XCTAssertTrue(warning.label.contains("17.95 EUR"))
+        XCTAssertTrue(app.descendants(matching: .any)["recording.transfer.recordedRate"].label.contains("0.09 EUR per SEK"))
+        XCTAssertEqual(fixture.transactionWrites.count, 0)
+        let confirm = app.buttons["recording.save"]
+        reveal(confirm, in: app)
+        confirm.tap()
+        let retryWrite = app.buttons["recording.retryWrite"]
+        reveal(retryWrite, in: app)
+        guard retryWrite.waitForExistence(timeout: 8) else {
+            return XCTFail("Missing uncertain transfer after \(fixture.transactionWrites.count) writes")
+        }
+        let first = try XCTUnwrap(fixture.transactionWrites.first)
+        XCTAssertFalse(first.key.isEmpty)
+        app.terminate()
+        let reopened = fixture.launch(arguments: ["-AppleLocale", "en_US"])
+        let expense = reopened.buttons["recording.expense"]
+        guard expense.waitForExistence(timeout: 8) else { return XCTFail("Missing recording entry on restore") }
+        expense.tap()
+        let retry = reopened.buttons["recording.retryWrite"]
+        let restoredWarning = reopened.staticTexts["recording.transfer.rateWarning"]
+        reveal(restoredWarning, in: reopened)
+        XCTAssertTrue(restoredWarning.waitForExistence(timeout: 8))
+        reveal(retry, in: reopened)
+        guard retry.waitForExistence(timeout: 8) else { return XCTFail("Missing original transfer after relaunch") }
+        XCTAssertEqual(fixture.transactionWrites.count, 1)
+        retry.tap()
+        XCTAssertTrue(reopened.buttons["recording.done"].waitForExistence(timeout: 8))
+        XCTAssertEqual(fixture.transactionWrites.count, 2)
+        XCTAssertEqual(fixture.transactionWrites.last?.key, first.key)
+        XCTAssertEqual(fixture.transactionWrites.last?.body, first.body)
+
+        let body = try XCTUnwrap(fixture.transactionWrites.first?.body)
+        let fields = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
+        XCTAssertEqual(fields["kind"] as? String, "transfer")
+        XCTAssertEqual(fields["account_id"] as? String, "00000000-0000-4000-8000-000000000011")
+        XCTAssertEqual(fields["destination_account_id"] as? String, "00000000-0000-4000-8000-000000000014")
+        XCTAssertEqual(fields["amount"] as? String, "200.00")
+        XCTAssertEqual(fields["currency"] as? String, "SEK")
+        XCTAssertEqual(fields["received_amount"] as? String, "17.95")
+        XCTAssertEqual(fields["received_currency"] as? String, "EUR")
+        XCTAssertEqual(fields["quoted_rate"] as? String, "000.0900")
+    }
+
+    func testSameCurrencyTransferRejectsUnequalAmountsAndCancelsReviewedDraft() throws {
+        let fixture = try AuthFixture(accountMode: .transfers)
+        let app = signIn(fixture)
+        let entry = app.buttons["recording.transfer"]
+        guard entry.waitForExistence(timeout: 8) else { return XCTFail("Missing transfer entry") }
+        entry.tap()
+        let source = app.buttons["recording.transfer.source"]
+        guard source.waitForExistence(timeout: 8) else { return XCTFail("Missing transfer source") }
+        source.tap()
+        app.buttons["Everyday (SEK)"].tap()
+        app.buttons["recording.transfer.destination"].tap()
+        XCTAssertFalse(app.buttons["Everyday (SEK)"].exists)
+        app.buttons["SEK savings (SEK)"].tap()
+        let sent = app.textFields["recording.transfer.sentAmount"]
+        sent.tap()
+        sent.typeText("12")
+        let received = app.textFields["recording.transfer.receivedAmount"]
+        received.tap()
+        received.typeText("1")
+        app.buttons["recording.dismissKeyboard"].tap()
+        let review = app.buttons["recording.transfer.review"]
+        reveal(review, in: app)
+        review.tap()
+        let issue = app.staticTexts["recording.validation.receivedAmount"]
+        reveal(issue, in: app)
+        XCTAssertTrue(issue.exists)
+        XCTAssertEqual(fixture.transactionWrites.count, 0)
+        reveal(received, in: app, towardTop: true)
+        received.tap()
+        received.typeText("2")
+        app.buttons["recording.dismissKeyboard"].tap()
+        reveal(review, in: app)
+        review.tap()
+        let confirm = app.buttons["recording.save"]
+        reveal(confirm, in: app)
+        XCTAssertTrue(confirm.waitForExistence(timeout: 8))
+        XCTAssertFalse(app.staticTexts["recording.transfer.rateWarning"].exists)
+        app.buttons["recording.cancel"].tap()
+        XCTAssertTrue(entry.waitForExistence(timeout: 5))
+        XCTAssertEqual(fixture.transactionWrites.count, 0)
+    }
+
+    private func reveal(_ element: XCUIElement, in app: XCUIApplication, towardTop: Bool = false) {
+        for _ in 0..<4 {
+            if element.isHittable { return }
+            let form = app.collectionViews.firstMatch
+            if towardTop { form.swipeDown() } else { form.swipeUp() }
+        }
+    }
+
     private func signIn(_ fixture: AuthFixture) -> XCUIApplication {
         let app = fixture.launch(arguments: ["-AppleLocale", "en_US"])
         if app.textFields["auth.email"].waitForExistence(timeout: 8) {
