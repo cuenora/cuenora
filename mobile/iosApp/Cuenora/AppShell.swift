@@ -5,6 +5,7 @@ struct AppShell: View {
     @Environment(\.colorScheme) private var colorScheme
     let accounts: AccountsModel
     let recording: RecordingModel
+    let history: TransactionHistoryModel
     @State private var recordingRoute: RecordingRoute?
     let signOut: () -> Void
     let renewing: Bool
@@ -58,11 +59,13 @@ struct AppShell: View {
     private func screen(for destination: Destination) -> some View {
         if destination == .accounts {
             AccountsScreen(model: accounts, firstAccount: firstAccount, record: openRecording)
+        } else if destination == .transactions {
+            TransactionHistoryScreen(model: history, record: openRecording)
         } else {
             DestinationScreen(
                 destination: destination,
                 firstAccount: destination == .home ? firstAccount : nil,
-                record: destination == .home || destination == .transactions ? openRecording : nil
+                record: destination == .home ? openRecording : nil
             )
                 .navigationTitle("Cuenora")
                 .navigationBarTitleDisplayMode(.inline)

@@ -26,6 +26,7 @@
 		E0000000000000000000000F /* RecordingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000010; };
 		F00000000000000000000015 /* Accounts.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000016; };
 		F00000000000000000000017 /* Recording.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000018; };
+		F00000000000000000000019 /* TransactionHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0000000000000000000001A; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -85,6 +86,7 @@
 		E00000000000000000000010 /* RecordingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingTests.swift; sourceTree = "<group>"; };
 		F00000000000000000000016 /* Accounts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Accounts.swift; sourceTree = "<group>"; };
 		F00000000000000000000018 /* Recording.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Recording.swift; sourceTree = "<group>"; };
+		F0000000000000000000001A /* TransactionHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransactionHistory.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -122,6 +124,7 @@
 				F00000000000000000000010 /* AuthenticationForm.swift */,
 				F00000000000000000000016 /* Accounts.swift */,
 				F00000000000000000000018 /* Recording.swift */,
+				F0000000000000000000001A /* TransactionHistory.swift */,
 				F00000000000000000000014 /* FirstAccount.swift */,
 				F00000000000000000000004 /* CuenoraTheme.swift */,
 				F00000000000000000000006 /* Fonts */,
@@ -263,6 +266,7 @@
 				F00000000000000000000009 /* AuthenticationForm.swift in Sources */,
 				F00000000000000000000015 /* Accounts.swift in Sources */,
 				F00000000000000000000017 /* Recording.swift in Sources */,
+				F00000000000000000000019 /* TransactionHistory.swift in Sources */,
 				F00000000000000000000013 /* FirstAccount.swift in Sources */,
 				F00000000000000000000003 /* CuenoraTheme.swift in Sources */,
 			);
