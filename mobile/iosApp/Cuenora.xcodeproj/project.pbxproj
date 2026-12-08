@@ -18,6 +18,9 @@
 		F00000000000000000000001 /* AppShell.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000002; };
 		F00000000000000000000003 /* CuenoraTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000004; };
 		F00000000000000000000005 /* Fonts in Resources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000006; };
+		F00000000000000000000007 /* Authentication.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000008; };
+		F00000000000000000000009 /* AuthenticationForm.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000010; };
+		F00000000000000000000011 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000012; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -69,6 +72,9 @@
 		F00000000000000000000002 /* AppShell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppShell.swift; sourceTree = "<group>"; };
 		F00000000000000000000004 /* CuenoraTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CuenoraTheme.swift; sourceTree = "<group>"; };
 		F00000000000000000000006 /* Fonts */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Fonts; sourceTree = "<group>"; };
+		F00000000000000000000008 /* Authentication.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Authentication.swift; sourceTree = "<group>"; };
+		F00000000000000000000010 /* AuthenticationForm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthenticationForm.swift; sourceTree = "<group>"; };
+		F00000000000000000000012 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -102,8 +108,11 @@
 			children = (
 				C00000000000000000000002 /* CuenoraApp.swift */,
 				F00000000000000000000002 /* AppShell.swift */,
+				F00000000000000000000008 /* Authentication.swift */,
+				F00000000000000000000010 /* AuthenticationForm.swift */,
 				F00000000000000000000004 /* CuenoraTheme.swift */,
 				F00000000000000000000006 /* Fonts */,
+				F00000000000000000000012 /* Assets.xcassets */,
 			);
 			path = Cuenora;
 			sourceTree = "<group>";
@@ -209,6 +218,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				F00000000000000000000005 /* Fonts in Resources */,
+				F00000000000000000000011 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -236,6 +246,8 @@
 			files = (
 				C00000000000000000000001 /* CuenoraApp.swift in Sources */,
 				F00000000000000000000001 /* AppShell.swift in Sources */,
+				F00000000000000000000007 /* Authentication.swift in Sources */,
+				F00000000000000000000009 /* AuthenticationForm.swift in Sources */,
 				F00000000000000000000003 /* CuenoraTheme.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

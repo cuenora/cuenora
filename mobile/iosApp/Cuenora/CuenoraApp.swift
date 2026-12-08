@@ -1,16 +1,12 @@
-import CuenoraShared
 import SwiftUI
 
 @main
 struct CuenoraApp: App {
-    init() {
-        // Keep the static shared module linked into the host for the Keychain test bundle.
-        _ = SharedModule.shared
-    }
+    @MainActor private static let authentication = Authentication()
 
     var body: some Scene {
         WindowGroup {
-            AppShell()
+            AuthenticationGate(authentication: Self.authentication)
         }
     }
 }

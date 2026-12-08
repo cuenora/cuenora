@@ -1,7 +1,7 @@
 # Cuenora for iOS
 
-The SwiftUI app has native navigation and a Cuenora theme (P12.01–P12.02).
-Authentication and financial screens are not connected.
+The SwiftUI app has native navigation and Keychain-backed authentication
+(P12.01–P12.03). Financial screens are not connected.
 
 - Standard text sizes use system tabs. At accessibility text sizes, a full-width
   list keeps all four destinations reachable with native Back.
@@ -11,6 +11,26 @@ Authentication and financial screens are not connected.
 - The development bundle ID `org.cuenora.ios` and iOS 15 minimum are provisional,
   not App Store reservations or a release support promise. Only ARM64 device and
   simulator builds are configured.
+
+## Authentication
+
+Sign-in and registration use the [official Cuenora wordmark](../../docs/product/visual-identity/logo/README.md),
+Bodoni Moda headings, and IBM Plex Mono field labels. The asset catalog selects
+the approved light and dark treatments. Text entry, buttons, and the tab bar
+remain native SwiftUI controls; the form does not imitate the navigation
+material.
+
+- Sign in or request an account from the first screen. Registration has a generic
+  response and does not sign in or establish financial authority.
+- On launch the app restores and rotates a saved pair. Returning to the
+  foreground checks whether it is due for renewal. The shared coordinator does
+  not retry an uncertain rotation with the same credential.
+- **Sign out** removes the local Keychain pair before asking the server to
+  revoke it. An unconfirmed remote sign-out is shown separately.
+- Authentication uses the shared build-time origin. The iOS app does not cache
+  passwords or use an insecure storage fallback. Sign-in marks the password for
+  system AutoFill; registration uses secure manual entry. Password recovery and
+  email app-link integration are not implemented.
 
 ## Build without signing
 
@@ -49,8 +69,11 @@ project, not a competing host.
 
 ## Simulator tests
 
-The shared scheme runs native navigation UI tests and the
+The shared scheme runs native navigation and authentication UI tests and the
 app-hosted Keychain tests. Always use a new disposable simulator.
+Authentication tests use a loopback-only fixture with synthetic
+credentials and the real simulator Keychain; the endpoint override is compiled
+only in Debug simulator builds.
 Use `-only-testing:CuenoraUITests` for UI tests or
 `-only-testing:CuenoraSessionTests` for Keychain tests.
 

@@ -3,6 +3,8 @@ import SwiftUI
 struct AppShell: View {
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.colorScheme) private var colorScheme
+    let signOut: () -> Void
+    let renewing: Bool
 
     var body: some View {
         Group {
@@ -20,6 +22,7 @@ struct AppShell: View {
             ForEach(Destination.allCases) { destination in
                 NativeNavigation {
                     screen(for: destination)
+                        .toolbar { sessionActions }
                 }
                 .tabItem {
                     Label(destination.title, systemImage: destination.icon)
@@ -40,6 +43,7 @@ struct AppShell: View {
                 .accessibilityIdentifier("navigation.\(destination.id)")
             }
             .navigationTitle("Cuenora")
+            .toolbar { sessionActions }
         }
     }
 
@@ -49,6 +53,13 @@ struct AppShell: View {
             .navigationBarTitleDisplayMode(.inline)
     }
 
+    private var sessionActions: some ToolbarContent {
+        ToolbarItem(placement: .navigationBarTrailing) {
+            Button("Sign out", action: signOut)
+                .accessibilityIdentifier("auth.signOut")
+                .disabled(renewing)
+        }
+    }
 }
 
 struct NativeNavigation<Content: View>: View {

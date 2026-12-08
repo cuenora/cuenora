@@ -163,8 +163,8 @@ The entire refresh/storage transaction is serialized; concurrent due checks do
 not reuse a refresh generation. Saved pairs are removed before rotation to avoid
 crash/lost-response replay, trading seamless offline restoration for fresh sign-in
 after interruption. Logout distinguishes local removal from remote confirmation.
-Android owns the process instance; a future iOS UI must own its equivalent rather
-than instantiate competing coordinators. Financial repositories remain unconnected.
+Android and iOS each own a process instance rather than constructing competing
+coordinators from individual screens. See [iOS usage](iosApp/README.md#authentication).
 
 See [Android usage](androidApp/README.md#authentication-and-session-lifecycle),
 [ADR-057](../docs/architecture/decisions/057-native-authentication-lifecycle.md) and
@@ -326,7 +326,7 @@ default in platform hosts. `ApiClient(baseUrl = "https://api.example.com")` stil
 allows explicit overrides for tests or local development.
 
 The transport uses this origin and the versioned API under `/v1`.
-Minimal P10.02 hosts still send no requests. A configured origin does not verify
+Native authentication uses this default. A configured origin does not verify
 server availability or grant remote administration access.
 
 ## Pinned baseline
