@@ -1,8 +1,8 @@
 # Cuenora for iOS
 
-The SwiftUI app has native navigation, Keychain-backed authentication, and
-first-account setup (P12.01–P12.04). Account browsing and other financial
-screens are not connected.
+The SwiftUI app has native navigation, Keychain-backed authentication,
+first-account setup, and account browsing (P12.01–P12.05). Home, Transactions,
+and Insights are not connected financial screens yet.
 
 - Standard text sizes use system tabs. At accessibility text sizes, a full-width
   list keeps all four destinations reachable with native Back.
@@ -49,6 +49,23 @@ to the backend origin and signed-in owner. Relaunching does not retry the
 write automatically. Additional-account creation and transaction entry remain
 separate work.
 
+## Browse accounts
+
+Accounts uses the [low-fidelity Pen overview and detail](../../docs/product/accounts-and-transactions-wireframes.md)
+(PDaOP and InPc2): currency sections; one open row per account with its name,
+type, status, and recorded balance; and identity before the primary balance
+in detail. iOS provides native navigation, Back, and pull-to-refresh.
+
+- Select a row to inspect its latest loaded record. Details do not make a
+  separate request; returning keeps the list and its loaded pages.
+- A failed first read is not an empty list. **Try again** retries a failed
+  page, and **Load more** requests the next page. A refresh starts from page one.
+- The display uses the shared exact money serialization, adapting the decimal
+  separator without converting the amount to floating point. There are no
+  partial totals, activity, or planning values in this slice.
+- The browser is owned by the authenticated session, not a tab. Sign-out
+  retires it. Acknowledging a first account invalidates an earlier empty list.
+
 ## Build without signing
 
 First configure Java and the Android SDK as described in the
@@ -86,8 +103,8 @@ project, not a competing host.
 
 ## Simulator tests
 
-The shared scheme runs native navigation, authentication, and first-account UI tests and the
-app-hosted Keychain tests. Always use a new disposable simulator.
+The shared scheme covers navigation, authentication, onboarding, and account
+browsing in UI tests, plus the app-hosted Keychain tests. Always use a new disposable simulator.
 Authentication and onboarding tests use a loopback-only fixture with synthetic
 credentials and the real simulator Keychain; the endpoint override is compiled
 only in Debug simulator builds.

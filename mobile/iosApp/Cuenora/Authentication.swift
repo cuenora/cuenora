@@ -6,6 +6,7 @@ final class Authentication: ObservableObject {
     @Published private(set) var presentation: IosAuthPresentation?
     @Published private(set) var signingOut = false
     @Published private(set) var firstAccount: FirstAccountModel?
+    @Published private(set) var accounts: AccountsModel?
     private(set) var formWasVisible = false
     private let native: IosAuthentication
 
@@ -27,6 +28,15 @@ final class Authentication: ObservableObject {
                 }
             } else {
                 self.firstAccount = nil
+            }
+            if let browser = value.accounts {
+                if self.accounts?.native !== browser {
+                    self.accounts?.clear()
+                    self.accounts = AccountsModel(browser)
+                }
+            } else {
+                self.accounts?.clear()
+                self.accounts = nil
             }
             self.presentation = value
         }
@@ -80,9 +90,11 @@ struct AuthenticationGate: View {
                 } else if phase == .signedin || phase == .renewing {
                     if authentication.signingOut {
                         ProgressView("Signing out…")
-                    } else if let firstAccount = authentication.firstAccount {
+                    } else if let firstAccount = authentication.firstAccount,
+                              let accounts = authentication.accounts {
                         SignedInFirstAccount(
                             model: firstAccount,
+                            accounts: accounts,
                             signOut: authentication.signOut,
                             renewing: phase == .renewing
                         )

@@ -3,6 +3,7 @@ import SwiftUI
 struct AppShell: View {
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.colorScheme) private var colorScheme
+    let accounts: AccountsModel
     let signOut: () -> Void
     let renewing: Bool
     let firstAccount: (() -> Void)?
@@ -48,10 +49,15 @@ struct AppShell: View {
         }
     }
 
+    @ViewBuilder
     private func screen(for destination: Destination) -> some View {
-        DestinationScreen(destination: destination, firstAccount: destination == .home ? firstAccount : nil)
-            .navigationTitle("Cuenora")
-            .navigationBarTitleDisplayMode(.inline)
+        if destination == .accounts {
+            AccountsScreen(model: accounts, firstAccount: firstAccount)
+        } else {
+            DestinationScreen(destination: destination, firstAccount: destination == .home ? firstAccount : nil)
+                .navigationTitle("Cuenora")
+                .navigationBarTitleDisplayMode(.inline)
+        }
     }
 
     private var sessionActions: some ToolbarContent {

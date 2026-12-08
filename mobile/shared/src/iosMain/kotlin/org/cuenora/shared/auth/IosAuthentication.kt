@@ -7,6 +7,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import org.cuenora.shared.accounts.AuthenticatedAccountReader
+import org.cuenora.shared.accounts.IosAccounts
 import org.cuenora.shared.config.BackendConfig
 import org.cuenora.shared.network.ApiClient
 import org.cuenora.shared.onboarding.AuthenticatedOnboardingBackend
@@ -23,6 +25,7 @@ class IosAuthPresentation(
     val state: AuthState,
     val isSubmitting: Boolean,
     val onboarding: IosOnboarding?,
+    val accounts: IosAccounts?,
 )
 
 /** One instance per app process; called and observed on the main thread. */
@@ -36,6 +39,7 @@ class IosAuthentication(baseUrl: String) {
     private val submitting = MutableStateFlow(false)
     private var observation: Job? = null
     private var onboarding: IosOnboarding? = null
+    private var accounts: IosAccounts? = null
 
     fun observe(observer: (IosAuthPresentation) -> Unit) {
         observation?.cancel()
@@ -50,9 +54,11 @@ class IosAuthentication(baseUrl: String) {
                         { IdempotencyKey(NSUUID().UUIDString.lowercase()) },
                         ::iosBusinessToday,
                     )
-                    onboarding = IosOnboarding(writer, scope)
+                    val browser = IosAccounts(AuthenticatedAccountReader(session, api), scope)
+                    accounts = browser
+                    onboarding = IosOnboarding(writer, scope, browser::invalidate)
                 }
-                IosAuthPresentation(state, busy, onboarding)
+                IosAuthPresentation(state, busy, onboarding, accounts)
             }.collect(observer)
         }
     }
@@ -75,7 +81,9 @@ class IosAuthentication(baseUrl: String) {
 
     private fun retireSignedInFeatures() {
         onboarding?.retire()
+        accounts?.retire()
         onboarding = null
+        accounts = null
     }
 
     // Reject overlapping UI actions without tying in-flight credential changes to a view lifetime.

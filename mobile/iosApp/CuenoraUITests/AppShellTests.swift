@@ -173,12 +173,24 @@ final class FirstAccountTests: XCTestCase {
             return XCTFail("Verified first-use state unavailable")
         }
         app.buttons["onboarding.defer"].tap()
-        let resume = app.buttons["onboarding.resume"]
+        let homeResume = app.buttons["onboarding.resume"]
+        guard homeResume.waitForExistence(timeout: 5) else {
+            return XCTFail("First-account setup must remain reachable from Home")
+        }
+        homeResume.tap()
+        guard add.waitForExistence(timeout: 5) else {
+            return XCTFail("Retrying first-account setup from Home must reopen the form")
+        }
+        app.buttons["onboarding.defer"].tap()
+        let accountsTab = app.tabBars.firstMatch.buttons["Accounts"]
+        XCTAssertTrue(accountsTab.waitForExistence(timeout: 5))
+        accountsTab.tap()
+        XCTAssertTrue(app.staticTexts["accounts.empty"].waitForExistence(timeout: 5))
+        let resume = app.buttons["accounts.addFirst"]
         guard resume.waitForExistence(timeout: 5) else {
-            return XCTFail("First-account setup is not reachable from Home")
+            return XCTFail("First-account setup is not reachable from the empty account list")
         }
         resume.tap()
-        guard add.waitForExistence(timeout: 5) else { return XCTFail("Missing first-account entry after resuming") }
         add.tap()
         let name = app.textFields["onboarding.name"]
         name.tap()
@@ -221,6 +233,11 @@ final class FirstAccountTests: XCTestCase {
         XCTAssertNotNil(opening["occurred_on"]?.range(of: #"^\d{4}-\d{2}-\d{2}$"#, options: .regularExpression))
         app.buttons["onboarding.continue"].tap()
         XCTAssertTrue(app.staticTexts["destination.home"].waitForExistence(timeout: 5))
+        accountsTab.tap()
+        let created = app.buttons["accounts.row.00000000-0000-4000-8000-000000000003"]
+        XCTAssertTrue(created.waitForExistence(timeout: 8), "Previously empty Accounts must reload after creation")
+        XCTAssertTrue(created.label.contains("-12,34"))
+        XCTAssertFalse(app.staticTexts["accounts.empty"].exists)
     }
 
     func testUncertainAccountUsesSameKeyAndBodyAfterRelaunch() throws {
@@ -273,8 +290,13 @@ final class AuthFixture {
     private let accountMode: AccountMode
     private var verified: Bool
     private var zone: String?
+    private var listingPaths: [String] = []
+    private var savedAccount: [String: String]?
+    private var accountAccessRevoked = false
 
-    enum AccountMode { case existing, needsVerification, ambiguous }
+    enum AccountMode { case existing, needsVerification, ambiguous, browsing, browsingRecovery }
+    var browseRequests: [String] { queue.sync { listingPaths } }
+    func revokeAccountAccess() { queue.sync { accountAccessRevoked = true } }
 
     var requests: [String] { queue.sync { seen } }
     var accountWrites: [(key: String, body: Data)] { queue.sync { writes } }
@@ -361,6 +383,8 @@ final class AuthFixture {
         let payload = (try? JSONSerialization.jsonObject(with: body)) as? [String: String]
         let reply: (String, String)
         switch path {
+        case "/v1/me" where accountAccessRevoked:
+            reply = ("401 Unauthorized", "{}")
         case "/v1/me" where value("Authorization") == "Bearer fixture-access":
             if method == "PATCH", let confirmed = payload?["time_zone"], confirmed == "Etc/UTC" ||
                 TimeZone.knownTimeZoneIdentifiers.contains(confirmed) {
@@ -372,12 +396,19 @@ final class AuthFixture {
                 "time_zone": zone as Any? ?? NSNull(),
             ]))
         case "/v1/accounts?limit=1" where value("Authorization") == "Bearer fixture-access" && verified:
-            let accounts: [[String: String]] = accountMode == .existing ? [[
+            let accounts: [[String: String]] = [.existing, .browsing, .browsingRecovery].contains(accountMode) ? [[
                 "id": "00000000-0000-4000-8000-000000000002",
                 "name": "Existing account", "account_type": "normal", "currency": "SEK",
                 "status": "active", "balance": "0.00",
             ]] : []
             reply = ("200 OK", Self.json(["accounts": accounts, "next_cursor": NSNull()]))
+        case "/v1/accounts?limit=20", "/v1/accounts?limit=20&cursor=00000000-0000-4000-8000-000000000012":
+            if value("Authorization") == "Bearer fixture-access" && verified {
+                listingPaths.append(String(path ?? ""))
+                reply = browseReply(hasCursor: path?.contains("cursor=") == true)
+            } else {
+                reply = ("403 Forbidden", "{}")
+            }
         case "/v1/auth/email-verification/request" where value("Authorization") == "Bearer fixture-access":
             reply = ("202 Accepted", #"{"status":"accepted"}"#)
         case "/v1/accounts" where method == "POST" && verified && value("Authorization") == "Bearer fixture-access":
@@ -396,6 +427,8 @@ final class AuthFixture {
                     "currency": fields?["currency"] as? String ?? "",
                     "status": "active",
                 ]
+                let opening = fields?["opening_balance"] as? [String: String]
+                savedAccount = created.merging(["balance": opening?["amount"] ?? "0.00"]) { current, _ in current }
                 reply = ("201 Created", Self.json(created))
             }
         case "/v1/auth/register" where payload?["email"] == "auth-test@example.invalid"
@@ -420,6 +453,32 @@ final class AuthFixture {
         }
         let response = "HTTP/1.1 \(reply.0)\r\nContent-Type: application/json\r\nContent-Length: \(reply.1.utf8.count)\r\nConnection: close\r\n\r\n\(reply.1)"
         connection.send(content: Data(response.utf8), completion: .contentProcessed { _ in connection.cancel() })
+    }
+
+    private func browseReply(hasCursor: Bool) -> (String, String) {
+        if accountMode == .needsVerification || accountMode == .ambiguous {
+            return ("200 OK", Self.json(["accounts": savedAccount.map { [$0] } ?? [], "next_cursor": NSNull()]))
+        }
+        if accountMode == .browsingRecovery && listingPaths.count == 1 {
+            return ("503 Unavailable", "{}")
+        }
+        let daily = [
+            "id": "00000000-0000-4000-8000-000000000011", "name": "Everyday",
+            "account_type": "normal", "currency": "SEK", "status": "active", "balance": "-12.34",
+        ]
+        let savings = [
+            "id": "00000000-0000-4000-8000-000000000012", "name": "Rainy day",
+            "account_type": "savings", "currency": "USD", "status": "active", "balance": "101.07",
+        ]
+        let archived = [
+            "id": "00000000-0000-4000-8000-000000000013", "name": "Previous account",
+            "account_type": "normal", "currency": "EUR", "status": "archived",
+            "balance": "92233720368547758.07",
+        ]
+        let cursor: Any = hasCursor ? NSNull() : "00000000-0000-4000-8000-000000000012"
+        return ("200 OK", Self.json([
+            "accounts": hasCursor ? [savings, archived] : [daily, savings], "next_cursor": cursor,
+        ]))
     }
 
     private static func json(_ fields: [String: Any]) -> String {

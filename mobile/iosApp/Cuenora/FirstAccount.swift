@@ -14,6 +14,7 @@ final class FirstAccountModel: ObservableObject {
 
 struct SignedInFirstAccount: View {
     @ObservedObject var model: FirstAccountModel
+    let accounts: AccountsModel
     @State private var enteredShell = false
     let signOut: () -> Void
     let renewing: Bool
@@ -21,6 +22,7 @@ struct SignedInFirstAccount: View {
     var body: some View {
         if enteredShell || model.presentation?.stage == .existing {
             AppShell(
+                accounts: accounts,
                 signOut: signOut,
                 renewing: renewing,
                 firstAccount: model.presentation?.stage == .empty ? { enteredShell = false } : nil

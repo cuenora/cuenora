@@ -165,6 +165,8 @@ crash/lost-response replay, trading seamless offline restoration for fresh sign-
 after interruption. Logout distinguishes local removal from remote confirmation.
 Android and iOS each own a process instance rather than constructing competing
 coordinators from individual screens. See [iOS usage](iosApp/README.md#authentication).
+The iOS shell also connects [first-account setup](iosApp/README.md#first-account)
+and [read-only account browsing](iosApp/README.md#browse-accounts).
 
 See [Android usage](androidApp/README.md#authentication-and-session-lifecycle),
 [ADR-057](../docs/architecture/decisions/057-native-authentication-lifecycle.md) and

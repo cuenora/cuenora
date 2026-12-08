@@ -25,6 +25,7 @@ class IosOnboardingPresentation internal constructor(internal val source: Onboar
 class IosOnboarding internal constructor(
     private val session: OnboardingSession,
     private val scope: CoroutineScope,
+    private val accountCreated: () -> Unit,
 ) {
     private var observation: Job? = null
     private var started = false
@@ -49,6 +50,7 @@ class IosOnboarding internal constructor(
             // A second scene must not submit a different draft than the one it displayed.
             if (session.state.value !== confirmed.source) return@launch
             session.save()
+            if (session.state.value.stage == OnboardingStage.Complete) accountCreated()
         }
     }
     fun begin() = session.begin()
