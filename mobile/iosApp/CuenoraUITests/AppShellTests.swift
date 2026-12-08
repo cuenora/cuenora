@@ -340,6 +340,20 @@ final class AuthFixture {
     private var seen: [String] = []
     private var writes: [(key: String, body: Data)] = []
     private let accountMode: AccountMode
+    private var recurrencePaths: [String] = []
+    private var recurrenceCommands: [(path: String, key: String, body: Data)] = []
+    private let recurrenceEnabled: Bool
+    private let uncertainRecurrence: Bool
+    private let pagedRecurrence: Bool
+    private var occurrencePageAttempts = 0
+    private var recurrenceAccessDenied = false
+    private var failReadAfterConfirm = false
+    private var rulePaused = false
+    private var extraRule: [String: Any]?
+    private var paymentRecorded = false
+    private var paymentDue = "2025-02-28"
+    var recurrenceWrites: [(path: String, key: String, body: Data)] { queue.sync { recurrenceCommands } }
+    var recurrenceRequests: [String] { queue.sync { recurrencePaths } }
     private var historyPaths: [String] = []
     var historyRequests: [String] { queue.sync { historyPaths } }
     private var recorded: [(key: String, body: Data)] = []
@@ -353,6 +367,8 @@ final class AuthFixture {
     enum AccountMode { case existing, empty, needsVerification, ambiguous, browsing, browsingRecovery, transfers }
     var browseRequests: [String] { queue.sync { listingPaths } }
     func revokeAccountAccess() { queue.sync { accountAccessRevoked = true } }
+    func denyRecurrenceAccess() { queue.sync { recurrenceAccessDenied = true } }
+    func failFirstReadAfterConfirmation() { queue.sync { failReadAfterConfirm = true } }
 
     var requests: [String] { queue.sync { seen } }
     var transactionWrites: [(key: String, body: Data)] { queue.sync { recorded } }
@@ -360,7 +376,11 @@ final class AuthFixture {
     var confirmedZone: String? { queue.sync { zone } }
     func acceptBrowserVerification() { queue.sync { verified = true } }
 
-    init(accountMode: AccountMode = .existing, uncertainTransaction: Bool = false) throws {
+    init(accountMode: AccountMode = .existing, uncertainTransaction: Bool = false,
+         recurrenceEnabled: Bool = false, uncertainRecurrence: Bool = false, pagedRecurrence: Bool = false) throws {
+        self.recurrenceEnabled = recurrenceEnabled
+        self.uncertainRecurrence = uncertainRecurrence
+        self.pagedRecurrence = pagedRecurrence
         self.uncertainTransaction = uncertainTransaction
         self.accountMode = accountMode
         verified = accountMode != .needsVerification
@@ -433,6 +453,7 @@ final class AuthFixture {
         let request = header.split(separator: " ")
         let method = request.first
         let path = request.dropFirst().first
+        if let method, let path, path.hasPrefix("/v1/recurring-") { recurrencePaths.append("\(method) \(path)") }
         let headers = header.components(separatedBy: "\r\n")
         func value(_ name: String) -> String? {
             headers.first { $0.lowercased().hasPrefix(name.lowercased() + ":") }
@@ -441,6 +462,8 @@ final class AuthFixture {
         let payload = (try? JSONSerialization.jsonObject(with: body)) as? [String: String]
         let reply: (String, String)
         switch path {
+        case "/v1/me" where recurrenceAccessDenied:
+            reply = ("403 Forbidden", "{}")
         case "/v1/me" where accountAccessRevoked:
             reply = ("401 Unauthorized", "{}")
         case "/v1/me" where value("Authorization") == "Bearer fixture-access":
@@ -479,6 +502,16 @@ final class AuthFixture {
                 "account_type": "savings", "currency": "SEK", "status": "active", "balance": "0.00",
             ]] : [])
             reply = ("200 OK", Self.json(["accounts": accounts, "next_cursor": NSNull()]))
+        case let route? where route.hasPrefix("/v1/recurring-") && recurrenceEnabled
+            && verified && value("Authorization") == "Bearer fixture-access":
+            reply = recurrenceReply(method: String(method ?? ""), path: String(route), key: value("Idempotency-Key") ?? "", body: body)
+        case "/v1/categories" where recurrenceEnabled && value("Authorization") == "Bearer fixture-access" && verified:
+            let names = ["rent", "utilities", "groceries", "transport", "insurance", "subscriptions", "health", "dining", "other", "salary"]
+            let categories = names.enumerated().map { index, name in
+                ["id": String(format: "00000000-0000-4000-8000-%012x", 64 + index),
+                 "kind": name == "salary" ? "income" : "expense", "code": name, "name": name.capitalized]
+            }
+            reply = ("200 OK", Self.json(["categories": categories]))
         case "/v1/categories" where value("Authorization") == "Bearer fixture-access" && verified:
             reply = ("200 OK", #"{"categories":[]}"#)
         case let historyPath? where method == "GET" && historyPath.hasPrefix("/v1/transactions?")
@@ -554,6 +587,94 @@ final class AuthFixture {
         }
         let response = "HTTP/1.1 \(reply.0)\r\nContent-Type: application/json\r\nContent-Length: \(reply.1.utf8.count)\r\nConnection: close\r\n\r\n\(reply.1)"
         connection.send(content: Data(response.utf8), completion: .contentProcessed { _ in connection.cancel() })
+    }
+
+    private func recurrenceReply(method: String, path: String, key: String, body: Data) -> (String, String) {
+        let ruleId = "00000000-0000-4000-8000-000000000041"
+        let paymentId = "00000000-0000-4000-8000-000000000042"
+        let rule: [String: Any] = [
+            "id": ruleId, "amount": "19.40", "currency": "SEK", "cadence": "monthly",
+            "starts_on": "2025-01-31", "ends_on": NSNull(), "time_zone": "Europe/Stockholm",
+            "account_id": NSNull(), "category_id": NSNull(), "description": "Library membership",
+            "state": rulePaused ? "paused" : "active", "paused_on": rulePaused ? "2025-02-28" as Any : NSNull(),
+            "generated_through": "2025-02-28",
+        ]
+        let payment: [String: Any] = [
+            "id": paymentId, "rule_id": ruleId, "scheduled_on": "2025-02-28", "due_on": paymentDue,
+            "state": "planned", "amount": "19.40", "currency": "SEK", "account_id": NSNull(),
+            "category_id": NSNull(), "description": "Library membership", "transaction_id": NSNull(),
+        ]
+        switch (method, path) {
+        case ("GET", "/v1/recurring-rules?limit=50"):
+            return ("200 OK", Self.json(["rules": [rule] + (extraRule.map { [$0] } ?? []), "next_cursor": NSNull()]))
+        case ("GET", "/v1/recurring-occurrences?limit=50&state=planned"):
+            if paymentRecorded && failReadAfterConfirm {
+                failReadAfterConfirm = false
+                return ("503 Unavailable", "{}")
+            }
+            return ("200 OK", Self.json(["occurrences": paymentRecorded ? [] : [payment],
+                                         "next_cursor": pagedRecurrence ? "next" as Any : NSNull()]))
+        case ("GET", "/v1/recurring-occurrences?limit=50&cursor=next&state=planned") where pagedRecurrence:
+            occurrencePageAttempts += 1
+            if occurrencePageAttempts == 1 { return ("503 Unavailable", "{}") }
+            var next = payment
+            next["id"] = "00000000-0000-4000-8000-000000000045"
+            next["scheduled_on"] = "2025-03-31"
+            next["due_on"] = "2025-03-31"
+            return ("200 OK", Self.json(["occurrences": [next], "next_cursor": NSNull()]))
+        case ("POST", "/v1/recurring-rules/\(ruleId)/pause"), ("POST", "/v1/recurring-rules/\(ruleId)/resume"):
+            recurrenceCommands.append((path, key, body))
+            rulePaused = path.hasSuffix("/pause")
+            var updated = rule
+            updated["state"] = rulePaused ? "paused" : "active"
+            updated["paused_on"] = rulePaused ? "2025-02-28" as Any : NSNull()
+            return ("200 OK", Self.json(updated))
+        case ("POST", "/v1/recurring-rules"):
+            guard !key.isEmpty, var created = (try? JSONSerialization.jsonObject(with: body)) as? [String: Any] else {
+                return ("400 Bad Request", "{}")
+            }
+            recurrenceCommands.append((path, key, body))
+            created["id"] = "00000000-0000-4000-8000-000000000044"
+            created["state"] = "active"
+            created["paused_on"] = NSNull()
+            created["generated_through"] = NSNull()
+            extraRule = created
+            return ("201 Created", Self.json(created))
+        case ("PATCH", "/v1/recurring-rules/00000000-0000-4000-8000-000000000044"):
+            guard let existing = extraRule, let changes = (try? JSONSerialization.jsonObject(with: body)) as? [String: Any] else {
+                return ("400 Bad Request", "{}")
+            }
+            recurrenceCommands.append((path, key, body))
+            let updated = existing.merging(changes) { _, value in value }
+            extraRule = updated
+            return ("200 OK", Self.json(updated))
+        case ("POST", "/v1/recurring-occurrences/\(paymentId)/postpone"), ("POST", "/v1/recurring-occurrences/\(paymentId)/skip"):
+            guard !key.isEmpty, let fields = (try? JSONSerialization.jsonObject(with: body)) as? [String: Any] else {
+                return ("400 Bad Request", "{}")
+            }
+            recurrenceCommands.append((path, key, body))
+            if path.hasSuffix("/postpone"), let due = fields["due_on"] as? String { paymentDue = due }
+            if path.hasSuffix("/skip") { paymentRecorded = true }
+            return ("200 OK", Self.json(["id": paymentId, "scheduled_on": "2025-02-28", "due_on": paymentDue,
+                                         "state": paymentRecorded ? "skipped" : "planned"]))
+        case ("POST", "/v1/recurring-occurrences/\(paymentId)/confirm"):
+            recurrenceCommands.append((path, key, body))
+            guard !key.isEmpty, var actual = (try? JSONSerialization.jsonObject(with: body)) as? [String: Any] else {
+                return ("400 Bad Request", "{}")
+            }
+            if uncertainRecurrence {
+                guard recurrenceCommands.count > 1 else { return ("503 Unavailable", "{}") }
+                guard let first = recurrenceCommands.first, first.path == path, first.key == key, first.body == body else {
+                    return ("409 Conflict", "{}")
+                }
+            }
+            paymentRecorded = true
+            actual["id"] = "00000000-0000-4000-8000-000000000043"
+            actual["kind"] = "expense"
+            actual["state"] = "posted"
+            return ("201 Created", Self.json(actual))
+        default: return ("404 Not Found", "{}")
+        }
     }
 
     private func historyReply(_ path: String) -> (String, String) {

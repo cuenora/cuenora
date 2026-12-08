@@ -108,3 +108,5 @@ record rather than erasing its rationale. Roadmap tasks remain in the
 - [ADR-063: Reviewed Android transfers and compatible durable recovery](063-android-transfer-recording.md) — one recording writer, exact informational quote comparison and versioned transfer journals.
 
 - [ADR-065: Reviewed iOS income and expense recording](065-ios-income-expense-recording.md) — native presentation and session-owned device-only write recovery.
+
+- [ADR-067: iOS recurrence and recovery](067-ios-recurrence-and-recovery.md) — one owner-bound shared recurrence session with device-only retry storage.

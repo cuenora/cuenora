@@ -6,6 +6,7 @@ struct AppShell: View {
     let accounts: AccountsModel
     let recording: RecordingModel
     let history: TransactionHistoryModel
+    let recurrence: RecurrenceModel
     @State private var recordingRoute: RecordingRoute?
     let signOut: () -> Void
     let renewing: Bool
@@ -65,7 +66,8 @@ struct AppShell: View {
             DestinationScreen(
                 destination: destination,
                 firstAccount: destination == .home ? firstAccount : nil,
-                record: destination == .home ? openRecording : nil
+                record: destination == .home ? openRecording : nil,
+                recurrence: destination == .home ? recurrence : nil
             )
                 .navigationTitle("Cuenora")
                 .navigationBarTitleDisplayMode(.inline)
@@ -123,7 +125,7 @@ private enum Destination: String, CaseIterable, Identifiable {
 
     var summary: LocalizedStringKey {
         switch self {
-        case .home: "Your balances and upcoming payments will appear here."
+        case .home: "Your recorded balances will appear here."
         case .accounts: "Your accounts and their balances will appear here."
         case .transactions: "Your recorded activity will appear here."
         case .insights: "Your income and spending reports will appear here."
@@ -136,6 +138,7 @@ private struct DestinationScreen: View {
     let destination: Destination
     let firstAccount: (() -> Void)?
     let record: ((RecordingRoute) -> Void)?
+    let recurrence: RecurrenceModel?
 
     var body: some View {
         let theme = CuenoraTheme(colorScheme)
@@ -146,6 +149,16 @@ private struct DestinationScreen: View {
                     .foregroundStyle(theme.text)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("destination.\(destination.id)")
+
+                if let recurrence {
+                    NavigationLink {
+                        RecurrenceScreen(model: recurrence)
+                    } label: {
+                        Label("Upcoming payments", systemImage: "calendar")
+                    }
+                    .buttonStyle(.bordered)
+                    .accessibilityIdentifier("recurrence.open")
+                }
 
                 if let record { RecordingActions(open: record) }
 
