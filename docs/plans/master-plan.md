@@ -610,7 +610,7 @@ were verified on 2026-11-08; see the [execution record](completed/2026-11-07-sha
 - [x] P12.03 Implement login/registration using Keychain-backed sessions. The existing native shell is gated by shared authentication; the isolated iOS simulator checks cover generic registration, failed-login retry, restoration with rotation, and sign-out. See the [execution record](active/2026-12-07-ios-authentication.md).
 - [x] P12.04 Implement first-account onboarding. Native iOS verifies the profile, reviews the account and optional exact dated opening, and recovers uncertain writes using a device-only Keychain journal. Existing owners bypass setup. See the [execution record](active/2026-12-07-ios-first-account.md).
 - [x] P12.05 Implement account list/details. Native iOS browses the verified owner's accounts by currency with exact recorded balances, native detail/Back, and explicit pagination and recovery. See the [execution record](active/2026-12-07-ios-account-browsing.md).
-- [ ] P12.06 Implement dated income/expense forms with optional account.
+- [x] P12.06 Implement dated income/expense forms with optional account. Native SwiftUI recording supports exact dated activity from Home, Transactions, or account details, with explicit review and original-key retry. Shared and iOS simulator checks passed locally, including unassigned expense and linked income recovery. See the [execution record](active/2026-12-08-ios-income-expense.md).
 - [ ] P12.07 Implement transactions list and filters.
 - [ ] P12.08 Implement transfer form and confirmation.
 - [ ] P12.09 Implement recurrence and due-payment workflows.

@@ -15,6 +15,7 @@ final class FirstAccountModel: ObservableObject {
 struct SignedInFirstAccount: View {
     @ObservedObject var model: FirstAccountModel
     let accounts: AccountsModel
+    let recording: RecordingModel
     @State private var enteredShell = false
     let signOut: () -> Void
     let renewing: Bool
@@ -23,6 +24,7 @@ struct SignedInFirstAccount: View {
         if enteredShell || model.presentation?.stage == .existing {
             AppShell(
                 accounts: accounts,
+                recording: recording,
                 signOut: signOut,
                 renewing: renewing,
                 firstAccount: model.presentation?.stage == .empty ? { enteredShell = false } : nil
@@ -45,7 +47,7 @@ private struct FirstAccountScreen: View {
     @FocusState private var focused: Field?
     @State private var token = ""
     @State private var draft = AccountDraft()
-    @State private var zoneChoice = AccountDraft.suggestedZone
+    @State private var zoneChoice = ZoneSelection.suggestedZone
     @State private var showZones = false
 
     let state: IosOnboardingPresentation?
@@ -135,7 +137,7 @@ private struct FirstAccountScreen: View {
             Text("Give it a name and a currency. You can add an opening balance if you already have money in it.")
             action("Add account", id: "add") {
                 draft = AccountDraft()
-                zoneChoice = AccountDraft.suggestedZone
+                zoneChoice = ZoneSelection.suggestedZone
                 actions.begin()
             }
             Button("Not now", action: dismiss)
@@ -304,12 +306,6 @@ private struct AccountDraft {
     var amount = ""
     var date = Date()
 
-    static var suggestedZone: String? {
-        let identifier = TimeZone.current.identifier
-        let selectable = identifier == "Etc/UTC" || TimeZone.knownTimeZoneIdentifiers.contains(identifier)
-        return selectable ? identifier : nil
-    }
-
     func form(confirmedZone: String?) -> AccountForm {
         var day: String?
         if hasOpening, let zone = confirmedZone.flatMap(TimeZone.init(identifier:)) {
@@ -332,7 +328,7 @@ private struct AccountDraft {
     }
 }
 
-private struct LabeledContentCompat: View {
+struct LabeledContentCompat: View {
     let label: LocalizedStringKey
     let value: String
 
@@ -345,7 +341,13 @@ private struct LabeledContentCompat: View {
     }
 }
 
-private struct ZoneSelection: View {
+struct ZoneSelection: View {
+    static var suggestedZone: String? {
+        let identifier = TimeZone.current.identifier
+        let selectable = identifier == "Etc/UTC" || TimeZone.knownTimeZoneIdentifiers.contains(identifier)
+        return selectable ? identifier : nil
+    }
+
     @State private var query = ""
     @Environment(\.dismiss) private var dismiss
     let choose: (String) -> Void

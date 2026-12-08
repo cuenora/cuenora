@@ -25,6 +25,7 @@ final class AccountsModel: ObservableObject {
 struct AccountsScreen: View {
     @ObservedObject var model: AccountsModel
     let firstAccount: (() -> Void)?
+    let record: (RecordingRoute) -> Void
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.locale) private var locale
 
@@ -69,7 +70,7 @@ struct AccountsScreen: View {
                 Section {
                     ForEach(rows.filter { $0.currency == currency }, id: \.id) { row in
                         NavigationLink {
-                            AccountDetail(model: model, id: row.id)
+                            AccountDetail(model: model, id: row.id, record: record)
                         } label: {
                             AccountListRow(row: row)
                         }
@@ -185,6 +186,7 @@ private struct AccountDetail: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.locale) private var locale
     let id: String
+    let record: (RecordingRoute) -> Void
 
     var body: some View {
         let theme = CuenoraTheme(colorScheme)
@@ -211,6 +213,7 @@ private struct AccountDetail: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("accounts.detailBalance")
                     }
+                    if !row.isArchived { RecordingActions(account: row, open: record) }
                 } else if model.presentation?.isBusy == true {
                     ProgressView("Loading account…")
                 } else {

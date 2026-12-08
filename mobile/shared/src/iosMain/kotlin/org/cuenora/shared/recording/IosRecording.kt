@@ -1,0 +1,105 @@
+package org.cuenora.shared.recording
+
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import org.cuenora.shared.domain.AccountStatus
+import org.cuenora.shared.domain.AccountType
+import org.cuenora.shared.domain.Currency
+import org.cuenora.shared.domain.TransactionKind
+import org.cuenora.shared.repository.wireId
+import org.cuenora.shared.validation.TransactionForm
+
+class IosRecordingChoice internal constructor(val id: String, val name: String, val currency: String?)
+
+/** The SwiftUI host gets form values, not the owner, credentials, command or operation key. */
+class IosRecordingPresentation internal constructor(internal val source: RecordingState) {
+    val stage = source.stage
+    val isBusy = source.busy
+    val isIncome = source.form.kind == TransactionKind.INCOME
+    val isVerified = source.profile?.emailVerified == true
+    val confirmedZone = source.profile?.timeZone
+    val amount = source.form.amount
+    val currency = source.form.currency.name
+    val date = source.form.occurredOn
+    val draftDescription = source.form.description
+    val accountId = source.form.accountId?.let(::wireId)
+    val categoryId = source.form.categoryId?.let(::wireId)
+    val issues = source.issues
+    val notice = source.notice
+    val accountsUnavailable = source.accountsUnavailable
+    val categoriesUnavailable = source.categoriesUnavailable
+    val accounts = source.accounts.filter { account ->
+        account.status == AccountStatus.ACTIVE && (!isIncome || account.type == AccountType.NORMAL)
+    }.map { IosRecordingChoice(wireId(it.id), it.name.value, it.currency.name) }
+    val categories = source.categories.filter { it.kind == source.form.kind }
+        .map { IosRecordingChoice(wireId(it.id), it.name, null) }
+}
+
+/** Main-thread facade owned by one signed-in lifetime. */
+class IosRecording internal constructor(
+    private val session: RecordingSession,
+    private val scope: CoroutineScope,
+    private val linkedEntryRecorded: (String) -> Unit,
+) {
+    private var observation: Job? = null
+    private var retired = false
+
+    fun observe(observer: (IosRecordingPresentation) -> Unit) {
+        if (retired) return
+        observation?.cancel()
+        observation = scope.launch { session.state.collect { observer(IosRecordingPresentation(it)) } }
+    }
+
+    fun begin(income: Boolean) {
+        scope.launch {
+            if (retired || session.state.value.stage != RecordingStage.Closed) return@launch
+            if (income) session.beginIncome() else session.begin()
+        }
+    }
+
+    fun retryLoad() { scope.launch { session.retryLoad() } }
+    fun confirmZone(zone: String) { scope.launch { session.confirmZone(zone) } }
+    fun edit() = session.edit()
+    fun cancel(): Boolean {
+        session.cancel()
+        return session.state.value.stage == RecordingStage.Closed
+    }
+
+    fun review(
+        current: IosRecordingPresentation,
+        currency: String,
+        amount: String,
+        date: String,
+        description: String?,
+        accountId: String?,
+        categoryId: String?,
+    ) {
+        if (retired || current.source !== session.state.value || current.stage != RecordingStage.Form) return
+        val unit = Currency.entries.firstOrNull { it.name == currency } ?: return
+        val account = accountId?.let { id ->
+            current.source.accounts.firstOrNull { wireId(it.id) == id }?.id ?: return
+        }
+        val category = categoryId?.let { id ->
+            current.source.categories.firstOrNull { wireId(it.id) == id }?.id ?: return
+        }
+        session.update(TransactionForm(current.source.form.kind, amount, unit, date, account, category, description))
+        session.review()
+    }
+
+    fun save(current: IosRecordingPresentation) {
+        scope.launch {
+            if (retired || current.source !== session.state.value ||
+                current.stage !in setOf(RecordingStage.Review, RecordingStage.Uncertain)) return@launch
+            session.save()
+            if (session.state.value.stage == RecordingStage.Saved) current.accountId?.let(linkedEntryRecorded)
+        }
+    }
+
+    internal fun retire() {
+        retired = true
+        observation?.cancel()
+        observation = null
+        session.clear()
+    }
+}

@@ -95,6 +95,26 @@ class IosAccounts internal constructor(
         if (wasOpened) loadIfNeeded()
     }
 
+    /** Refresh the server balance without losing a linked detail from an already loaded page. */
+    internal fun refreshAfterPosting(accountId: String) {
+        if (retired) return
+        val before = state.value
+        if (!before.loaded && !before.busy) return
+        val pageBudget = if (before.rows.any { it.id == accountId }) consumedCursors.size else 0
+        reset()
+        val refreshGeneration = generation
+        scope.launch {
+            if (!isCurrent(refreshGeneration)) return@launch
+            load(append = false)
+            repeat(pageBudget) {
+                val current = state.value
+                if (!isCurrent(refreshGeneration) || current.busy || current.failure != null ||
+                    current.cursor == null || current.rows.any { it.id == accountId }) return@launch
+                load(append = true)
+            }
+        }
+    }
+
     internal fun retire() {
         retired = true
         reset()

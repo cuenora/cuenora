@@ -106,3 +106,5 @@ record rather than erasing its rationale. Roadmap tasks remain in the
 - [ADR-061: Android runtime and backup policy](061-android-runtime-and-backup-policy.md) — approved API 24 minimum, target 37 and explicit cloud/device backup exclusions.
 
 - [ADR-063: Reviewed Android transfers and compatible durable recovery](063-android-transfer-recording.md) — one recording writer, exact informational quote comparison and versioned transfer journals.
+
+- [ADR-065: Reviewed iOS income and expense recording](065-ios-income-expense-recording.md) — native presentation and session-owned device-only write recovery.

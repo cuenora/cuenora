@@ -4,6 +4,8 @@ struct AppShell: View {
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.colorScheme) private var colorScheme
     let accounts: AccountsModel
+    let recording: RecordingModel
+    @State private var recordingRoute: RecordingRoute?
     let signOut: () -> Void
     let renewing: Bool
     let firstAccount: (() -> Void)?
@@ -17,6 +19,9 @@ struct AppShell: View {
             }
         }
         .tint(CuenoraTheme(colorScheme).accent)
+        .sheet(item: $recordingRoute) { route in
+            RecordingSheet(model: recording, route: route)
+        }
     }
 
     private var tabs: some View {
@@ -52,12 +57,20 @@ struct AppShell: View {
     @ViewBuilder
     private func screen(for destination: Destination) -> some View {
         if destination == .accounts {
-            AccountsScreen(model: accounts, firstAccount: firstAccount)
+            AccountsScreen(model: accounts, firstAccount: firstAccount, record: openRecording)
         } else {
-            DestinationScreen(destination: destination, firstAccount: destination == .home ? firstAccount : nil)
+            DestinationScreen(
+                destination: destination,
+                firstAccount: destination == .home ? firstAccount : nil,
+                record: destination == .home || destination == .transactions ? openRecording : nil
+            )
                 .navigationTitle("Cuenora")
                 .navigationBarTitleDisplayMode(.inline)
         }
+    }
+
+    private func openRecording(_ route: RecordingRoute) {
+        if recording.reserve(route.id) { recordingRoute = route }
     }
 
     private var sessionActions: some ToolbarContent {
@@ -119,6 +132,7 @@ private struct DestinationScreen: View {
     @Environment(\.colorScheme) private var colorScheme
     let destination: Destination
     let firstAccount: (() -> Void)?
+    let record: ((RecordingRoute) -> Void)?
 
     var body: some View {
         let theme = CuenoraTheme(colorScheme)
@@ -130,13 +144,15 @@ private struct DestinationScreen: View {
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("destination.\(destination.id)")
 
+                if let record { RecordingActions(open: record) }
+
                 if let firstAccount {
                     CuenoraNotice(title: "No accounts yet", message: "Add an account when you’re ready.")
                     Button("Add account", action: firstAccount)
                         .buttonStyle(.bordered)
                         .accessibilityIdentifier("onboarding.resume")
                 } else {
-                    CuenoraNotice(title: "Not connected yet", message: destination.summary)
+                    CuenoraNotice(title: record == nil ? "Not connected yet" : "Coming later", message: destination.summary)
                 }
             }
             .frame(maxWidth: 560, alignment: .leading)
