@@ -8,6 +8,7 @@ final class Authentication: ObservableObject {
     @Published private(set) var firstAccount: FirstAccountModel?
     @Published private(set) var accounts: AccountsModel?
     @Published private(set) var recording: RecordingModel?
+    @Published private(set) var history: TransactionHistoryModel?
     private(set) var formWasVisible = false
     private let native: IosAuthentication
 
@@ -43,6 +44,15 @@ final class Authentication: ObservableObject {
                 if self.recording?.native !== recorder { self.recording = RecordingModel(recorder) }
             } else {
                 self.recording = nil
+            }
+            if let history = value.history {
+                if self.history?.native !== history {
+                    self.history?.clear()
+                    self.history = TransactionHistoryModel(history)
+                }
+            } else {
+                self.history?.clear()
+                self.history = nil
             }
             self.presentation = value
         }
@@ -98,11 +108,13 @@ struct AuthenticationGate: View {
                         ProgressView("Signing out…")
                     } else if let firstAccount = authentication.firstAccount,
                               let accounts = authentication.accounts,
-                              let recording = authentication.recording {
+                              let recording = authentication.recording,
+                              let history = authentication.history {
                         SignedInFirstAccount(
                             model: firstAccount,
                             accounts: accounts,
                             recording: recording,
+                            history: history,
                             signOut: authentication.signOut,
                             renewing: phase == .renewing
                         )

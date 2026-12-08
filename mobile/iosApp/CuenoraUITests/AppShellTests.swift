@@ -282,12 +282,66 @@ final class FirstAccountTests: XCTestCase {
     }
 }
 
+final class TransactionHistoryTests: XCTestCase {
+    func testReadsPagesAndAppliesOnlyCommittedFilterDrafts() throws {
+        let fixture = try AuthFixture()
+        let app = fixture.launch(arguments: ["-AppleLocale", "en_US"])
+        defer { app.terminate() }
+        XCTAssertTrue(app.textFields["auth.email"].waitForExistence(timeout: 6))
+        AuthFixture.submit(app, password: "A-synthetic-password-0123")
+        let tab = app.tabBars.firstMatch.buttons["Transactions"]
+        XCTAssertTrue(tab.waitForExistence(timeout: 8))
+        tab.tap()
+        let transfer = app.staticTexts["Fixture transfer"]
+        guard transfer.waitForExistence(timeout: 6) else { return XCTFail("Missing recorded transfer") }
+        XCTAssertTrue(app.staticTexts["Sent: SEK 200.00"].exists)
+        XCTAssertTrue(app.staticTexts["Received: EUR 18.00"].exists)
+        XCTAssertEqual(app.staticTexts.matching(identifier: "Fixture transfer").count, 1)
+        capture(app, "Transaction history — EBFeU")
+
+        app.buttons["history.loadMore"].tap()
+        XCTAssertTrue(app.staticTexts["Fixture expense"].waitForExistence(timeout: 6))
+        XCTAssertTrue(app.staticTexts["Unassigned"].exists)
+        XCTAssertEqual(fixture.historyRequests.count, 2)
+        XCTAssertTrue(fixture.historyRequests[1].contains("cursor="))
+
+        app.buttons["history.filters"].tap()
+        capture(app, "Transaction filters — XtxVR")
+        app.buttons["history.account"].tap()
+        app.buttons["Unassigned"].tap()
+        app.buttons["history.cancel"].tap()
+        XCTAssertEqual(fixture.historyRequests.count, 2)
+
+        app.buttons["history.filters"].tap()
+        app.buttons["history.account"].tap()
+        app.buttons["Unassigned"].tap()
+        app.buttons["history.apply"].tap()
+        XCTAssertTrue(app.staticTexts["history.empty"].waitForExistence(timeout: 6))
+        XCTAssertTrue(fixture.historyRequests.last?.contains("account_id=none") == true)
+        XCTAssertFalse(fixture.historyRequests.last?.contains("cursor=") == true)
+
+        app.buttons["history.clear"].tap()
+        XCTAssertTrue(transfer.waitForExistence(timeout: 6))
+        XCTAssertEqual(fixture.historyRequests.last, "/v1/transactions?limit=50")
+        XCTAssertTrue(fixture.transactionWrites.isEmpty)
+    }
+
+    private func capture(_ app: XCUIApplication, _ name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+}
+
 final class AuthFixture {
     private let queue = DispatchQueue(label: "org.cuenora.ios.tests.auth-fixture")
     private let listener: NWListener
     private var seen: [String] = []
     private var writes: [(key: String, body: Data)] = []
     private let accountMode: AccountMode
+    private var historyPaths: [String] = []
+    var historyRequests: [String] { queue.sync { historyPaths } }
     private var recorded: [(key: String, body: Data)] = []
     private let uncertainTransaction: Bool
     private var verified: Bool
@@ -421,6 +475,10 @@ final class AuthFixture {
             reply = ("200 OK", Self.json(["accounts": accounts, "next_cursor": NSNull()]))
         case "/v1/categories" where value("Authorization") == "Bearer fixture-access" && verified:
             reply = ("200 OK", #"{"categories":[]}"#)
+        case let historyPath? where method == "GET" && historyPath.hasPrefix("/v1/transactions?")
+            && verified && value("Authorization") == "Bearer fixture-access":
+            historyPaths.append(String(historyPath))
+            reply = historyReply(String(historyPath))
         case "/v1/transactions" where method == "POST" && verified && value("Authorization") == "Bearer fixture-access":
             let key = value("Idempotency-Key") ?? ""
             let fields = (try? JSONSerialization.jsonObject(with: body)) as? [String: Any]
@@ -483,6 +541,28 @@ final class AuthFixture {
         }
         let response = "HTTP/1.1 \(reply.0)\r\nContent-Type: application/json\r\nContent-Length: \(reply.1.utf8.count)\r\nConnection: close\r\n\r\n\(reply.1)"
         connection.send(content: Data(response.utf8), completion: .contentProcessed { _ in connection.cancel() })
+    }
+
+    private func historyReply(_ path: String) -> (String, String) {
+        let transferID = "00000000-0000-4000-8000-000000000033"
+        let nextPage = path.contains("cursor=")
+        let empty = path.contains("account_id=none")
+        let item: [String: Any] = [
+            "id": nextPage ? "00000000-0000-4000-8000-000000000034" : transferID,
+            "state": "posted", "kind": nextPage ? "expense" : "transfer",
+            "amount": "200.00", "currency": "SEK",
+            "occurred_on": nextPage ? "2026-10-19" : "2026-10-20",
+            "account_id": nextPage ? NSNull() : "00000000-0000-4000-8000-000000000011" as Any,
+            "destination_account_id": nextPage ? NSNull() : "00000000-0000-4000-8000-000000000012" as Any,
+            "received_amount": nextPage ? NSNull() : "18.00" as Any,
+            "received_currency": nextPage ? NSNull() : "EUR" as Any,
+            "description": nextPage ? "Fixture expense" : "Fixture transfer",
+            "category_id": NSNull(),
+        ]
+        return ("200 OK", Self.json([
+            "transactions": empty ? [] : [item],
+            "next_cursor": empty || nextPage ? NSNull() : transferID as Any,
+        ]))
     }
 
     private func browseReply(hasCursor: Bool) -> (String, String) {

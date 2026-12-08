@@ -16,6 +16,7 @@ struct SignedInFirstAccount: View {
     @ObservedObject var model: FirstAccountModel
     let accounts: AccountsModel
     let recording: RecordingModel
+    let history: TransactionHistoryModel
     @State private var enteredShell = false
     let signOut: () -> Void
     let renewing: Bool
@@ -25,6 +26,7 @@ struct SignedInFirstAccount: View {
             AppShell(
                 accounts: accounts,
                 recording: recording,
+                history: history,
                 signOut: signOut,
                 renewing: renewing,
                 firstAccount: model.presentation?.stage == .empty ? { enteredShell = false } : nil

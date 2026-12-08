@@ -10,6 +10,8 @@ import kotlinx.coroutines.launch
 import org.cuenora.shared.accounts.AuthenticatedAccountReader
 import org.cuenora.shared.accounts.IosAccounts
 import org.cuenora.shared.config.BackendConfig
+import org.cuenora.shared.history.AuthenticatedHistoryReader
+import org.cuenora.shared.history.IosHistory
 import org.cuenora.shared.network.ApiClient
 import org.cuenora.shared.onboarding.AuthenticatedOnboardingBackend
 import org.cuenora.shared.onboarding.IosOnboarding
@@ -30,6 +32,7 @@ class IosAuthPresentation(
     val onboarding: IosOnboarding?,
     val accounts: IosAccounts?,
     val recording: IosRecording?,
+    val history: IosHistory?,
 )
 
 /** One instance per app process; called and observed on the main thread. */
@@ -46,6 +49,7 @@ class IosAuthentication(baseUrl: String) {
     private var onboarding: IosOnboarding? = null
     private var accounts: IosAccounts? = null
     private var recording: IosRecording? = null
+    private var history: IosHistory? = null
 
     fun observe(observer: (IosAuthPresentation) -> Unit) {
         observation?.cancel()
@@ -62,14 +66,19 @@ class IosAuthentication(baseUrl: String) {
                     )
                     val browser = IosAccounts(AuthenticatedAccountReader(session, api), scope)
                     accounts = browser
+                    val timeline = IosHistory(AuthenticatedHistoryReader(session, api), scope)
+                    history = timeline
                     val recorder = authenticatedRecordingSession(
                         session, api, IosPendingTransactionStore(recordingOrigin),
                         { IdempotencyKey(NSUUID().UUIDString.lowercase()) }, ::iosBusinessToday,
                     )
-                    recording = IosRecording(recorder, scope, browser::refreshAfterPosting)
-                    onboarding = IosOnboarding(writer, scope, browser::invalidate)
+                    recording = IosRecording(recorder, scope, browser::refreshAfterPosting, timeline::refreshAfterPosting)
+                    onboarding = IosOnboarding(writer, scope) {
+                        browser.invalidate()
+                        timeline.invalidateAccounts()
+                    }
                 }
-                IosAuthPresentation(state, busy, onboarding, accounts, recording)
+                IosAuthPresentation(state, busy, onboarding, accounts, recording, history)
             }.collect(observer)
         }
     }
@@ -94,6 +103,8 @@ class IosAuthentication(baseUrl: String) {
         onboarding?.retire()
         accounts?.retire()
         recording?.retire()
+        history?.retire()
+        history = null
         recording = null
         onboarding = null
         accounts = null

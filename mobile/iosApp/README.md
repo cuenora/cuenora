@@ -1,8 +1,8 @@
 # Cuenora for iOS
 
 The SwiftUI app has native navigation, Keychain-backed authentication,
-first-account setup, account browsing, and dated income/expense recording
-(P12.01–P12.06). Transaction history and Insights are not connected yet.
+first-account setup, account browsing, dated income/expense recording, and
+transaction history (P12.01–P12.07). Insights is not connected yet.
 
 - Standard text sizes use system tabs. At accessibility text sizes, a full-width
   list keeps all four destinations reachable with native Back.
@@ -78,6 +78,19 @@ If the response is uncertain, reopen either recording action and choose
 **Retry original request**. The app preserves the original details and key
 in a device-only Keychain record, never replaying on sign-in or launch.
 
+## Browse transaction history
+
+Transactions shows recorded operations by business date. Transfers appear
+once with both exact amounts; accountless and voided entries are explicitly
+labeled. Planned entries do not appear in this list.
+
+Open **Filters** to choose inclusive dates, currency, account (including
+unassigned entries), type, or category. **Apply** replaces the active query;
+**Reset filters** clears the draft and **Cancel** leaves the list unchanged.
+An empty filtered result offers **Clear filters**. **Load more** requests
+the next page using the same filters; retry resumes a failed page unless
+access was denied. Pull to refresh returns to page one.
+
 ## Build without signing
 
 First configure Java and the Android SDK as described in the
@@ -116,7 +129,7 @@ project, not a competing host.
 ## Simulator tests
 
 The shared scheme covers navigation, authentication, onboarding, and account
-browsing and recording in UI tests, plus the app-hosted Keychain tests. Always use a new disposable simulator.
+browsing, recording, and transaction history in UI tests, plus the app-hosted Keychain tests. Always use a new disposable simulator.
 Authentication and onboarding tests use a loopback-only fixture with synthetic
 credentials and the real simulator Keychain; the endpoint override is compiled
 only in Debug simulator builds.

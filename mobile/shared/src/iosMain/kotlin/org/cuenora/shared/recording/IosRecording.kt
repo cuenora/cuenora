@@ -41,6 +41,7 @@ class IosRecording internal constructor(
     private val session: RecordingSession,
     private val scope: CoroutineScope,
     private val linkedEntryRecorded: (String) -> Unit,
+    private val entryRecorded: () -> Unit = {},
 ) {
     private var observation: Job? = null
     private var retired = false
@@ -92,7 +93,10 @@ class IosRecording internal constructor(
             if (retired || current.source !== session.state.value ||
                 current.stage !in setOf(RecordingStage.Review, RecordingStage.Uncertain)) return@launch
             session.save()
-            if (session.state.value.stage == RecordingStage.Saved) current.accountId?.let(linkedEntryRecorded)
+            if (!retired && session.state.value.stage == RecordingStage.Saved) {
+                current.accountId?.let(linkedEntryRecorded)
+                entryRecorded()
+            }
         }
     }
 
