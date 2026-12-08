@@ -288,22 +288,26 @@ final class AuthFixture {
     private var seen: [String] = []
     private var writes: [(key: String, body: Data)] = []
     private let accountMode: AccountMode
+    private var recorded: [(key: String, body: Data)] = []
+    private let uncertainTransaction: Bool
     private var verified: Bool
     private var zone: String?
     private var listingPaths: [String] = []
     private var savedAccount: [String: String]?
     private var accountAccessRevoked = false
 
-    enum AccountMode { case existing, needsVerification, ambiguous, browsing, browsingRecovery }
+    enum AccountMode { case existing, empty, needsVerification, ambiguous, browsing, browsingRecovery }
     var browseRequests: [String] { queue.sync { listingPaths } }
     func revokeAccountAccess() { queue.sync { accountAccessRevoked = true } }
 
     var requests: [String] { queue.sync { seen } }
+    var transactionWrites: [(key: String, body: Data)] { queue.sync { recorded } }
     var accountWrites: [(key: String, body: Data)] { queue.sync { writes } }
     var confirmedZone: String? { queue.sync { zone } }
     func acceptBrowserVerification() { queue.sync { verified = true } }
 
-    init(accountMode: AccountMode = .existing) throws {
+    init(accountMode: AccountMode = .existing, uncertainTransaction: Bool = false) throws {
+        self.uncertainTransaction = uncertainTransaction
         self.accountMode = accountMode
         verified = accountMode != .needsVerification
         zone = accountMode == .needsVerification ? nil : "Europe/Stockholm"
@@ -408,6 +412,32 @@ final class AuthFixture {
                 reply = browseReply(hasCursor: path?.contains("cursor=") == true)
             } else {
                 reply = ("403 Forbidden", "{}")
+            }
+        case "/v1/accounts?limit=100" where value("Authorization") == "Bearer fixture-access" && verified:
+            let accounts: [[String: String]] = accountMode == .empty ? [] : [[
+                "id": "00000000-0000-4000-8000-000000000011", "name": "Everyday",
+                "account_type": "normal", "currency": "SEK", "status": "active", "balance": "-12.34",
+            ]]
+            reply = ("200 OK", Self.json(["accounts": accounts, "next_cursor": NSNull()]))
+        case "/v1/categories" where value("Authorization") == "Bearer fixture-access" && verified:
+            reply = ("200 OK", #"{"categories":[]}"#)
+        case "/v1/transactions" where method == "POST" && verified && value("Authorization") == "Bearer fixture-access":
+            let key = value("Idempotency-Key") ?? ""
+            let fields = (try? JSONSerialization.jsonObject(with: body)) as? [String: Any]
+            recorded.append((key: key, body: body))
+            if let fields, !key.isEmpty {
+                if uncertainTransaction && recorded.count == 1 {
+                    reply = ("503 Unavailable", "{}")
+                } else if uncertainTransaction && (key != recorded[0].key || body != recorded[0].body) {
+                    reply = ("409 Conflict", "{}")
+                } else {
+                    let result = fields.merging([
+                        "id": "00000000-0000-4000-8000-000000000031", "state": "posted",
+                    ]) { _, fixtureValue in fixtureValue }
+                    reply = ("201 Created", Self.json(result))
+                }
+            } else {
+                reply = ("400 Bad Request", "{}")
             }
         case "/v1/auth/email-verification/request" where value("Authorization") == "Bearer fixture-access":
             reply = ("202 Accepted", #"{"status":"accepted"}"#)

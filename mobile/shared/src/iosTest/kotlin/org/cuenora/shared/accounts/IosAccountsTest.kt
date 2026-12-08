@@ -145,6 +145,35 @@ class IosAccountsTest {
         assertNull(latest.failure)
     }
 
+    @Test
+    fun recordingRefreshRestoresTheLinkedAccountOnAnAlreadyLoadedPage() = runTest {
+        val cursors = mutableListOf<String?>()
+        var recorded = false
+        val browser = IosAccounts(object : AccountReader {
+            override suspend fun list(query: AccountListQuery): RepositoryResult<Page<AccountWithBalance>> {
+                cursors += query.cursor
+                return if (query.cursor == null) page(row(1, "First page", 1200), cursor = "second")
+                else page(row(2, "Linked account", if (recorded) 1500 else 1000), cursor = "third")
+            }
+        }, backgroundScope)
+        lateinit var latest: IosAccountsPresentation
+        browser.observe { latest = it }
+        browser.loadIfNeeded()
+        runCurrent()
+        browser.loadMore()
+        runCurrent()
+        val account = latest.rows.last()
+        assertEquals("10.00", account.balance)
+
+        recorded = true
+        browser.refreshAfterPosting(account.id)
+        runCurrent()
+
+        assertEquals(listOf(null, "second", null, "second"), cursors)
+        assertEquals("15.00", latest.rows.single { it.id == account.id }.balance)
+        assertTrue(latest.canLoadMore)
+    }
+
     private fun page(vararg rows: AccountWithBalance, cursor: String? = null) =
         RepositoryResult.Success(Page(rows.toList(), cursor))
 

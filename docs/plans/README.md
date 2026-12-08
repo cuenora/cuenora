@@ -4,6 +4,7 @@ This directory holds Cuenora's **version-controlled development plans**. `docs/p
 
 ## Start here
 
+- **[iOS income and expense recording](active/2026-12-08-ios-income-expense.md)** — reviewed dated activity with optional accounts (P12.06).
 - **[iOS account list and detail](active/2026-12-07-ios-account-browsing.md)** — native read-only account pages and recorded balances (P12.05).
 - **[iOS first-account setup](active/2026-12-07-ios-first-account.md)** — native verification, reviewed account creation and recovery (P12.04).
 - **[iOS authentication](active/2026-12-07-ios-authentication.md)** — native sign-in, registration, and the shared Keychain-backed session lifecycle (P12.03).

@@ -1,8 +1,8 @@
 # Cuenora for iOS
 
 The SwiftUI app has native navigation, Keychain-backed authentication,
-first-account setup, and account browsing (P12.01–P12.05). Home, Transactions,
-and Insights are not connected financial screens yet.
+first-account setup, account browsing, and dated income/expense recording
+(P12.01–P12.06). Transaction history and Insights are not connected yet.
 
 - Standard text sizes use system tabs. At accessibility text sizes, a full-width
   list keeps all four destinations reachable with native Back.
@@ -46,8 +46,7 @@ if none is saved, select the date, then review the exact amount before saving.
 If the save result is unknown, the app offers to retry the original request.
 The immutable command and key remain in a device-only Keychain journal bound
 to the backend origin and signed-in owner. Relaunching does not retry the
-write automatically. Additional-account creation and transaction entry remain
-separate work.
+write automatically. Additional-account creation remains separate work.
 
 ## Browse accounts
 
@@ -65,6 +64,19 @@ in detail. iOS provides native navigation, Back, and pull-to-refresh.
   partial totals, activity, or planning values in this slice.
 - The browser is owned by the authenticated session, not a tab. Sign-out
   retires it. Acknowledging a first account invalidates an earlier empty list.
+
+## Record income or expenses
+
+Start from Home, Transactions, or an active account. Enter the exact amount,
+currency, business date, and optional description and category. Select an
+eligible account or leave the entry unassigned. Unassigned activity belongs
+in reports but does not change any balance; ordinary income cannot go into
+savings. The form follows the [Pen expense frame UZrhR](../../docs/product/accounts-and-transactions-wireframes.md)
+with native controls and an explicit review before saving.
+
+If the response is uncertain, reopen either recording action and choose
+**Retry original request**. The app preserves the original details and key
+in a device-only Keychain record, never replaying on sign-in or launch.
 
 ## Build without signing
 
@@ -104,7 +116,7 @@ project, not a competing host.
 ## Simulator tests
 
 The shared scheme covers navigation, authentication, onboarding, and account
-browsing in UI tests, plus the app-hosted Keychain tests. Always use a new disposable simulator.
+browsing and recording in UI tests, plus the app-hosted Keychain tests. Always use a new disposable simulator.
 Authentication and onboarding tests use a loopback-only fixture with synthetic
 credentials and the real simulator Keychain; the endpoint override is compiled
 only in Debug simulator builds.
