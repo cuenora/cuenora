@@ -1,0 +1,101 @@
+package org.cuenora.shared.auth
+
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
+import org.cuenora.shared.accounts.AuthenticatedAccountReader
+import org.cuenora.shared.accounts.IosAccounts
+import org.cuenora.shared.config.BackendConfig
+import org.cuenora.shared.network.ApiClient
+import org.cuenora.shared.onboarding.AuthenticatedOnboardingBackend
+import org.cuenora.shared.onboarding.IosOnboarding
+import org.cuenora.shared.onboarding.IosPendingAccountStore
+import org.cuenora.shared.onboarding.OnboardingSession
+import org.cuenora.shared.onboarding.iosBusinessToday
+import org.cuenora.shared.repository.IdempotencyKey
+import org.cuenora.shared.session.KeychainSessionStore
+import platform.Foundation.NSUUID
+
+/** Credential-free projection for the SwiftUI host. */
+class IosAuthPresentation(
+    val state: AuthState,
+    val isSubmitting: Boolean,
+    val onboarding: IosOnboarding?,
+    val accounts: IosAccounts?,
+)
+
+/** One instance per app process; called and observed on the main thread. */
+class IosAuthentication(baseUrl: String) {
+    constructor() : this(BackendConfig.BASE_URL)
+
+    private val api = ApiClient(baseUrl = baseUrl)
+    private val session = AuthSession(HttpAuthRepository(api), KeychainSessionStore(baseUrl))
+    private val pendingAccounts = IosPendingAccountStore(baseUrl)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val submitting = MutableStateFlow(false)
+    private var observation: Job? = null
+    private var onboarding: IosOnboarding? = null
+    private var accounts: IosAccounts? = null
+
+    fun observe(observer: (IosAuthPresentation) -> Unit) {
+        observation?.cancel()
+        observation = scope.launch {
+            combine(session.state, submitting) { state, busy ->
+                if (state.phase != AuthPhase.SignedIn && state.phase != AuthPhase.Renewing) {
+                    retireSignedInFeatures()
+                } else if (onboarding == null && state.phase == AuthPhase.SignedIn && !busy) {
+                    val writer = OnboardingSession(
+                        AuthenticatedOnboardingBackend(session, api),
+                        pendingAccounts,
+                        { IdempotencyKey(NSUUID().UUIDString.lowercase()) },
+                        ::iosBusinessToday,
+                    )
+                    val browser = IosAccounts(AuthenticatedAccountReader(session, api), scope)
+                    accounts = browser
+                    onboarding = IosOnboarding(writer, scope, browser::invalidate)
+                }
+                IosAuthPresentation(state, busy, onboarding, accounts)
+            }.collect(observer)
+        }
+    }
+
+    fun activate() {
+        scope.launch {
+            session.restore()
+            session.renewIfNeeded()
+        }
+    }
+
+    fun login(email: String, password: String) = submit { session.login(email, password) }
+
+    fun register(email: String, password: String) = submit { session.register(email, password) }
+
+    fun logout() = submit {
+        retireSignedInFeatures()
+        session.logout()
+    }
+
+    private fun retireSignedInFeatures() {
+        onboarding?.retire()
+        accounts?.retire()
+        onboarding = null
+        accounts = null
+    }
+
+    // Reject overlapping UI actions without tying in-flight credential changes to a view lifetime.
+    private fun submit(action: suspend () -> Unit) {
+        if (submitting.value) return
+        submitting.value = true
+        scope.launch {
+            try {
+                action()
+            } finally {
+                submitting.value = false
+            }
+        }
+    }
+}

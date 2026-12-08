@@ -1,0 +1,494 @@
+import Network
+import XCTest
+
+final class AppShellTests: XCTestCase {
+    func testNativeTabsOpenEachDestination() throws {
+        let fixture = try AuthFixture()
+        let app = fixture.launch()
+        guard app.textFields["auth.email"].waitForExistence(timeout: 5) else {
+            return XCTFail("Missing sign-in form")
+        }
+        AuthFixture.submit(app, password: "A-synthetic-password-0123")
+
+        XCTAssertTrue(app.staticTexts["destination.home"].waitForExistence(timeout: 5))
+        let tabs = app.tabBars.firstMatch
+        for (title, id) in [("Accounts", "accounts"), ("Transactions", "transactions"),
+                            ("Insights", "insights"), ("Home", "home")] {
+            let item = tabs.buttons[title]
+            guard item.waitForExistence(timeout: 3) else {
+                XCTFail("Missing native tab: \(title)")
+                return
+            }
+            item.tap()
+            XCTAssertTrue(item.isSelected)
+            XCTAssertTrue(app.staticTexts["destination.\(id)"].waitForExistence(timeout: 3))
+        }
+    }
+
+    func testAccessibilityTextUsesFullWidthDestinationList() throws {
+        let fixture = try AuthFixture()
+        let signedIn = fixture.launch()
+        guard signedIn.textFields["auth.email"].waitForExistence(timeout: 5) else {
+            return XCTFail("Missing sign-in form")
+        }
+        AuthFixture.submit(signedIn, password: "A-synthetic-password-0123")
+        XCTAssertTrue(signedIn.staticTexts["destination.home"].waitForExistence(timeout: 8))
+        signedIn.terminate()
+        let app = fixture.launch(arguments: [
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+        ])
+
+        let home = app.buttons["navigation.home"]
+        guard home.waitForExistence(timeout: 5) else {
+            XCTFail("Missing full-width destination list")
+            return
+        }
+        XCTAssertFalse(app.tabBars.firstMatch.exists)
+        home.tap()
+        XCTAssertTrue(app.staticTexts["destination.home"].waitForExistence(timeout: 3))
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(home.waitForExistence(timeout: 3))
+    }
+}
+
+final class AuthenticationTests: XCTestCase {
+    func testBrandRemainsVisibleAcrossAuthenticationModes() throws {
+        let fixture = try AuthFixture()
+        let app = fixture.launch()
+        let brand = app.images["auth.brand"]
+        guard brand.waitForExistence(timeout: 5) else {
+            return XCTFail("Missing Cuenora wordmark")
+        }
+        let title = app.staticTexts["auth.title"]
+        XCTAssertEqual(brand.label, "Cuenora")
+        XCTAssertEqual(title.label, "Sign in")
+        capture(app, named: "Cuenora sign-in")
+
+        app.buttons["auth.switchMode"].tap()
+        XCTAssertTrue(brand.exists)
+        XCTAssertEqual(title.label, "Create account")
+        XCTAssertTrue(app.staticTexts["Use 15–128 characters."].waitForExistence(timeout: 3))
+        capture(app, named: "Cuenora registration")
+
+        app.buttons["auth.switchMode"].tap()
+        XCTAssertEqual(title.label, "Sign in")
+        XCTAssertTrue(fixture.requests.isEmpty)
+    }
+
+    private func capture(_ app: XCUIApplication, named name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    func testRegistrationIsGenericAndDoesNotSignIn() throws {
+        let fixture = try AuthFixture()
+        let app = fixture.launch()
+        let register = app.buttons["auth.switchMode"]
+        guard register.waitForExistence(timeout: 5) else {
+            return XCTFail("Missing registration entry point")
+        }
+        register.tap()
+        AuthFixture.submit(app, password: "A-synthetic-password-0123")
+
+        let notice = app.staticTexts["auth.notice"]
+        guard notice.waitForExistence(timeout: 5) else {
+            return XCTFail("Missing registration response")
+        }
+        XCTAssertTrue(notice.label.contains("If registration can proceed"))
+        XCTAssertFalse(app.tabBars.firstMatch.exists)
+        XCTAssertEqual(fixture.requests, ["register"])
+    }
+
+    func testRejectedLoginKeepsShellHiddenAndAllowsRetry() throws {
+        let fixture = try AuthFixture()
+        let app = fixture.launch()
+        guard app.textFields["auth.email"].waitForExistence(timeout: 5) else {
+            return XCTFail("Missing sign-in form")
+        }
+        app.buttons["auth.submit"].tap()
+        XCTAssertTrue(app.staticTexts["auth.validation"].waitForExistence(timeout: 5))
+        XCTAssertTrue(fixture.requests.isEmpty)
+        AuthFixture.submit(app, password: "denied-at-fixture")
+        XCTAssertTrue(app.staticTexts["auth.notice"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["auth.notice"].label.contains("Email or password"))
+        XCTAssertFalse(app.tabBars.firstMatch.exists)
+
+        AuthFixture.enterPassword(app, "A-synthetic-password-0123")
+        app.buttons["auth.submit"].tap()
+        XCTAssertTrue(app.staticTexts["destination.home"].waitForExistence(timeout: 8))
+        XCTAssertEqual(fixture.requests, ["login", "login"])
+    }
+
+    func testSessionRestoresWithRotationAndDoesNotReturnAfterSignOut() throws {
+        let fixture = try AuthFixture()
+        let app = fixture.launch()
+        guard app.textFields["auth.email"].waitForExistence(timeout: 5) else {
+            return XCTFail("Missing sign-in form")
+        }
+        AuthFixture.submit(app, password: "A-synthetic-password-0123")
+        XCTAssertTrue(app.staticTexts["destination.home"].waitForExistence(timeout: 8))
+        app.terminate()
+
+        let restored = fixture.launch()
+        XCTAssertTrue(restored.staticTexts["destination.home"].waitForExistence(timeout: 8))
+        restored.buttons["auth.signOut"].tap()
+        XCTAssertTrue(restored.textFields["auth.email"].waitForExistence(timeout: 8))
+        XCTAssertFalse(restored.tabBars.firstMatch.exists)
+        let revocation = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            fixture.requests.last == "logout"
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [revocation], timeout: 5), .completed)
+        restored.terminate()
+
+        let signedOut = fixture.launch()
+        XCTAssertTrue(signedOut.textFields["auth.email"].waitForExistence(timeout: 8))
+        XCTAssertFalse(signedOut.tabBars.firstMatch.exists)
+        XCTAssertEqual(fixture.requests, ["login", "refresh", "logout"])
+    }
+}
+
+final class FirstAccountTests: XCTestCase {
+    func testVerifiedProfileReviewsExactOpeningBeforeCreatingAccount() throws {
+        let fixture = try AuthFixture(accountMode: .needsVerification)
+        let app = fixture.launch(arguments: ["-AppleLocale", "sv_SE"])
+        guard app.textFields["auth.email"].waitForExistence(timeout: 5) else {
+            return XCTFail("Missing sign-in form")
+        }
+        AuthFixture.submit(app, password: "A-synthetic-password-0123")
+        let request = app.buttons["onboarding.requestVerification"]
+        guard request.waitForExistence(timeout: 8) else {
+            return XCTFail("Missing email verification gate")
+        }
+        request.tap()
+        XCTAssertTrue(app.staticTexts["onboarding.notice"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["onboarding.add"].exists)
+        XCTAssertTrue(fixture.accountWrites.isEmpty)
+
+        fixture.acceptBrowserVerification()
+        app.buttons["onboarding.recheck"].tap()
+        let add = app.buttons["onboarding.add"]
+        guard add.waitForExistence(timeout: 8) else {
+            return XCTFail("Verified first-use state unavailable")
+        }
+        app.buttons["onboarding.defer"].tap()
+        let homeResume = app.buttons["onboarding.resume"]
+        guard homeResume.waitForExistence(timeout: 5) else {
+            return XCTFail("First-account setup must remain reachable from Home")
+        }
+        homeResume.tap()
+        guard add.waitForExistence(timeout: 5) else {
+            return XCTFail("Retrying first-account setup from Home must reopen the form")
+        }
+        app.buttons["onboarding.defer"].tap()
+        let accountsTab = app.tabBars.firstMatch.buttons["Accounts"]
+        XCTAssertTrue(accountsTab.waitForExistence(timeout: 5))
+        accountsTab.tap()
+        XCTAssertTrue(app.staticTexts["accounts.empty"].waitForExistence(timeout: 5))
+        let resume = app.buttons["accounts.addFirst"]
+        guard resume.waitForExistence(timeout: 5) else {
+            return XCTFail("First-account setup is not reachable from the empty account list")
+        }
+        resume.tap()
+        add.tap()
+        let name = app.textFields["onboarding.name"]
+        name.tap()
+        name.typeText("First account")
+        app.switches["onboarding.opening"].tap()
+        app.buttons["onboarding.chooseZone"].tap()
+        let search = app.searchFields.firstMatch
+        guard search.waitForExistence(timeout: 5) else {
+            return XCTFail("Missing searchable zone picker")
+        }
+        search.tap()
+        search.typeText("Europe/Stockholm")
+        app.collectionViews.buttons["Europe/Stockholm"].tap()
+        app.buttons["onboarding.confirmZone"].tap()
+        let amount = app.textFields["onboarding.amount"]
+        guard amount.waitForExistence(timeout: 5) else {
+            return XCTFail("Missing opening amount after explicit time zone confirmation")
+        }
+        XCTAssertEqual(fixture.confirmedZone, "Europe/Stockholm")
+        amount.tap()
+        amount.typeText("-12.34")
+        app.buttons["onboarding.review"].tap()
+        let save = app.buttons["onboarding.save"]
+        guard save.waitForExistence(timeout: 5) else {
+            return XCTFail("Missing explicit review")
+        }
+        XCTAssertTrue(app.descendants(matching: .any)["onboarding.reviewAmount"].label.contains("-12.34"))
+        XCTAssertTrue(fixture.accountWrites.isEmpty, "Review must not post")
+        save.tap()
+        XCTAssertTrue(app.buttons["onboarding.continue"].waitForExistence(timeout: 8))
+        guard let write = fixture.accountWrites.first else { return XCTFail("Missing create request") }
+        XCTAssertEqual(fixture.accountWrites.count, 1)
+        XCTAssertFalse(write.key.isEmpty)
+        let json = try XCTUnwrap(try JSONSerialization.jsonObject(with: write.body) as? [String: Any])
+        let opening = try XCTUnwrap(json["opening_balance"] as? [String: String])
+        XCTAssertEqual(json["name"] as? String, "First account")
+        XCTAssertEqual(json["account_type"] as? String, "normal")
+        XCTAssertEqual(json["currency"] as? String, "SEK")
+        XCTAssertEqual(opening["amount"], "-12.34")
+        XCTAssertNotNil(opening["occurred_on"]?.range(of: #"^\d{4}-\d{2}-\d{2}$"#, options: .regularExpression))
+        app.buttons["onboarding.continue"].tap()
+        XCTAssertTrue(app.staticTexts["destination.home"].waitForExistence(timeout: 5))
+        accountsTab.tap()
+        let created = app.buttons["accounts.row.00000000-0000-4000-8000-000000000003"]
+        XCTAssertTrue(created.waitForExistence(timeout: 8), "Previously empty Accounts must reload after creation")
+        XCTAssertTrue(created.label.contains("-12,34"))
+        XCTAssertFalse(app.staticTexts["accounts.empty"].exists)
+    }
+
+    func testUncertainAccountUsesSameKeyAndBodyAfterRelaunch() throws {
+        let fixture = try AuthFixture(accountMode: .ambiguous)
+        let app = fixture.launch()
+        guard app.textFields["auth.email"].waitForExistence(timeout: 5) else {
+            return XCTFail("Missing sign-in form")
+        }
+        AuthFixture.submit(app, password: "A-synthetic-password-0123")
+        let add = app.buttons["onboarding.add"]
+        guard add.waitForExistence(timeout: 8) else {
+            return XCTFail("Missing first-account entry")
+        }
+        add.tap()
+        let name = app.textFields["onboarding.name"]
+        name.tap()
+        name.typeText("Restart recovery")
+        app.buttons["onboarding.review"].tap()
+        app.buttons["onboarding.save"].tap()
+        let retry = app.buttons["onboarding.retryWrite"]
+        let firstResult = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            retry.exists && retry.isEnabled && fixture.accountWrites.count == 1
+        }, object: nil)
+        guard XCTWaiter.wait(for: [firstResult], timeout: 8) == .completed else {
+            return XCTFail("Missing uncertain account state")
+        }
+        app.terminate()
+
+        let reopened = fixture.launch()
+        let retryAfterLaunch = reopened.buttons["onboarding.retryWrite"]
+        guard retryAfterLaunch.waitForExistence(timeout: 8) else {
+            return XCTFail("Missing journal recovery after relaunch")
+        }
+        XCTAssertEqual(fixture.accountWrites.count, 1, "Restore must not replay a write")
+        XCTAssertFalse(reopened.buttons["onboarding.add"].exists)
+        retryAfterLaunch.tap()
+        XCTAssertTrue(reopened.buttons["onboarding.continue"].waitForExistence(timeout: 8))
+        let writes = fixture.accountWrites
+        XCTAssertEqual(writes.count, 2)
+        XCTAssertEqual(writes.first?.key, writes.last?.key)
+        XCTAssertEqual(writes.first?.body, writes.last?.body)
+    }
+}
+
+final class AuthFixture {
+    private let queue = DispatchQueue(label: "org.cuenora.ios.tests.auth-fixture")
+    private let listener: NWListener
+    private var seen: [String] = []
+    private var writes: [(key: String, body: Data)] = []
+    private let accountMode: AccountMode
+    private var verified: Bool
+    private var zone: String?
+    private var listingPaths: [String] = []
+    private var savedAccount: [String: String]?
+    private var accountAccessRevoked = false
+
+    enum AccountMode { case existing, needsVerification, ambiguous, browsing, browsingRecovery }
+    var browseRequests: [String] { queue.sync { listingPaths } }
+    func revokeAccountAccess() { queue.sync { accountAccessRevoked = true } }
+
+    var requests: [String] { queue.sync { seen } }
+    var accountWrites: [(key: String, body: Data)] { queue.sync { writes } }
+    var confirmedZone: String? { queue.sync { zone } }
+    func acceptBrowserVerification() { queue.sync { verified = true } }
+
+    init(accountMode: AccountMode = .existing) throws {
+        self.accountMode = accountMode
+        verified = accountMode != .needsVerification
+        zone = accountMode == .needsVerification ? nil : "Europe/Stockholm"
+        let parameters = NWParameters.tcp
+        parameters.requiredLocalEndpoint = .hostPort(host: .ipv4(.loopback), port: .any)
+        listener = try NWListener(using: parameters)
+        let ready = XCTestExpectation(description: "Loopback auth fixture is ready")
+        listener.stateUpdateHandler = { state in
+            if case .ready = state { ready.fulfill() }
+        }
+        listener.newConnectionHandler = { [weak self] connection in
+            guard let self else { connection.cancel(); return }
+            connection.start(queue: self.queue)
+            self.receive(connection, buffered: Data())
+        }
+        listener.start(queue: queue)
+        guard XCTWaiter.wait(for: [ready], timeout: 5) == .completed else {
+            listener.cancel()
+            throw FixtureError.listenerNotReady
+        }
+    }
+
+    deinit { listener.cancel() }
+
+    func launch(arguments: [String] = []) -> XCUIApplication {
+        let app = XCUIApplication()
+        let port = listener.port?.rawValue ?? 0
+        app.launchArguments = ["--ui-test-auth-port", String(port)] + arguments
+        app.launch()
+        return app
+    }
+
+    static func submit(_ app: XCUIApplication, password: String) {
+        let email = app.textFields["auth.email"]
+        email.tap()
+        email.typeText("auth-test@example.invalid")
+        enterPassword(app, password)
+        app.buttons["auth.submit"].tap()
+    }
+
+    static func enterPassword(_ app: XCUIApplication, _ password: String) {
+        let field = app.secureTextFields["auth.password"]
+        field.tap()
+        field.typeText(password)
+        XCTAssertEqual((field.value as? String)?.count, password.count, "Secure input did not retain the expected length")
+    }
+
+    private func receive(_ connection: NWConnection, buffered: Data) {
+        connection.receive(minimumIncompleteLength: 1, maximumLength: 8192) { [weak self] data, _, done, error in
+            guard let self, error == nil else { connection.cancel(); return }
+            let bytes = buffered + (data ?? Data())
+            guard bytes.count <= 16_384 else { connection.cancel(); return }
+            if let boundary = bytes.range(of: Data("\r\n\r\n".utf8)) {
+                let header = String(decoding: bytes[..<boundary.lowerBound], as: UTF8.self)
+                let length = header.components(separatedBy: "\r\n")
+                    .first { $0.lowercased().hasPrefix("content-length:") }
+                    .flatMap { Int($0.dropFirst(15).trimmingCharacters(in: .whitespaces)) } ?? 0
+                let payload = bytes[boundary.upperBound...]
+                if length >= 0, payload.count >= length {
+                    self.respond(connection, header: header, body: Data(payload.prefix(length)))
+                    return
+                }
+            }
+            if done { connection.cancel() } else { self.receive(connection, buffered: bytes) }
+        }
+    }
+
+    private func respond(_ connection: NWConnection, header: String, body: Data) {
+        let request = header.split(separator: " ")
+        let method = request.first
+        let path = request.dropFirst().first
+        let headers = header.components(separatedBy: "\r\n")
+        func value(_ name: String) -> String? {
+            headers.first { $0.lowercased().hasPrefix(name.lowercased() + ":") }
+                .map { $0.dropFirst(name.count + 1).trimmingCharacters(in: .whitespaces) }
+        }
+        let payload = (try? JSONSerialization.jsonObject(with: body)) as? [String: String]
+        let reply: (String, String)
+        switch path {
+        case "/v1/me" where accountAccessRevoked:
+            reply = ("401 Unauthorized", "{}")
+        case "/v1/me" where value("Authorization") == "Bearer fixture-access":
+            if method == "PATCH", let confirmed = payload?["time_zone"], confirmed == "Etc/UTC" ||
+                TimeZone.knownTimeZoneIdentifiers.contains(confirmed) {
+                zone = confirmed
+            }
+            reply = ("200 OK", Self.json([
+                "id": "00000000-0000-4000-8000-000000000001",
+                "email_verified": verified,
+                "time_zone": zone as Any? ?? NSNull(),
+            ]))
+        case "/v1/accounts?limit=1" where value("Authorization") == "Bearer fixture-access" && verified:
+            let accounts: [[String: String]] = [.existing, .browsing, .browsingRecovery].contains(accountMode) ? [[
+                "id": "00000000-0000-4000-8000-000000000002",
+                "name": "Existing account", "account_type": "normal", "currency": "SEK",
+                "status": "active", "balance": "0.00",
+            ]] : []
+            reply = ("200 OK", Self.json(["accounts": accounts, "next_cursor": NSNull()]))
+        case "/v1/accounts?limit=20", "/v1/accounts?limit=20&cursor=00000000-0000-4000-8000-000000000012":
+            if value("Authorization") == "Bearer fixture-access" && verified {
+                listingPaths.append(String(path ?? ""))
+                reply = browseReply(hasCursor: path?.contains("cursor=") == true)
+            } else {
+                reply = ("403 Forbidden", "{}")
+            }
+        case "/v1/auth/email-verification/request" where value("Authorization") == "Bearer fixture-access":
+            reply = ("202 Accepted", #"{"status":"accepted"}"#)
+        case "/v1/accounts" where method == "POST" && verified && value("Authorization") == "Bearer fixture-access":
+            let key = value("Idempotency-Key") ?? ""
+            let fields = (try? JSONSerialization.jsonObject(with: body)) as? [String: Any]
+            writes.append((key: key, body: body))
+            if key.isEmpty || (writes.count > 1 && (key != writes[0].key || body != writes[0].body)) {
+                reply = ("409 Conflict", "{}")
+            } else if accountMode == .ambiguous && writes.count == 1 {
+                reply = ("503 Unavailable", "{}")
+            } else {
+                let created = [
+                    "id": "00000000-0000-4000-8000-000000000003",
+                    "name": fields?["name"] as? String ?? "",
+                    "account_type": fields?["account_type"] as? String ?? "",
+                    "currency": fields?["currency"] as? String ?? "",
+                    "status": "active",
+                ]
+                let opening = fields?["opening_balance"] as? [String: String]
+                savedAccount = created.merging(["balance": opening?["amount"] ?? "0.00"]) { current, _ in current }
+                reply = ("201 Created", Self.json(created))
+            }
+        case "/v1/auth/register" where payload?["email"] == "auth-test@example.invalid"
+            && payload?["password"] == "A-synthetic-password-0123":
+            seen.append("register")
+            reply = ("202 Accepted", #"{"status":"accepted"}"#)
+        case "/v1/auth/login":
+            seen.append("login")
+            reply = payload?["password"] == "A-synthetic-password-0123"
+                ? ("200 OK", Self.grant(refresh: "fixture-first"))
+                : ("401 Unauthorized", "{}")
+        case "/v1/auth/refresh" where payload?["refresh_token"] == "fixture-first":
+            seen.append("refresh")
+            reply = ("200 OK", Self.grant(refresh: "fixture-rotated"))
+        case "/v1/auth/logout" where payload?["refresh_token"]
+            == (seen.contains("refresh") ? "fixture-rotated" : "fixture-first"):
+            seen.append("logout")
+            reply = ("204 No Content", "")
+        default:
+            seen.append("unexpected")
+            reply = ("400 Bad Request", "{}")
+        }
+        let response = "HTTP/1.1 \(reply.0)\r\nContent-Type: application/json\r\nContent-Length: \(reply.1.utf8.count)\r\nConnection: close\r\n\r\n\(reply.1)"
+        connection.send(content: Data(response.utf8), completion: .contentProcessed { _ in connection.cancel() })
+    }
+
+    private func browseReply(hasCursor: Bool) -> (String, String) {
+        if accountMode == .needsVerification || accountMode == .ambiguous {
+            return ("200 OK", Self.json(["accounts": savedAccount.map { [$0] } ?? [], "next_cursor": NSNull()]))
+        }
+        if accountMode == .browsingRecovery && listingPaths.count == 1 {
+            return ("503 Unavailable", "{}")
+        }
+        let daily = [
+            "id": "00000000-0000-4000-8000-000000000011", "name": "Everyday",
+            "account_type": "normal", "currency": "SEK", "status": "active", "balance": "-12.34",
+        ]
+        let savings = [
+            "id": "00000000-0000-4000-8000-000000000012", "name": "Rainy day",
+            "account_type": "savings", "currency": "USD", "status": "active", "balance": "101.07",
+        ]
+        let archived = [
+            "id": "00000000-0000-4000-8000-000000000013", "name": "Previous account",
+            "account_type": "normal", "currency": "EUR", "status": "archived",
+            "balance": "92233720368547758.07",
+        ]
+        let cursor: Any = hasCursor ? NSNull() : "00000000-0000-4000-8000-000000000012"
+        return ("200 OK", Self.json([
+            "accounts": hasCursor ? [savings, archived] : [daily, savings], "next_cursor": cursor,
+        ]))
+    }
+
+    private static func json(_ fields: [String: Any]) -> String {
+        guard let data = try? JSONSerialization.data(withJSONObject: fields) else { return "{}" }
+        return String(decoding: data, as: UTF8.self)
+    }
+
+    private static func grant(refresh: String) -> String {
+        #"{"access_token":"fixture-access","refresh_token":"\#(refresh)","token_type":"Bearer","expires_in":3600,"refresh_expires_in":7200}"#
+    }
+
+    private enum FixtureError: Error { case listenerNotReady }
+}

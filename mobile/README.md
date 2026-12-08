@@ -4,7 +4,7 @@ The shared Kotlin Multiplatform foundation, exact financial contracts and tests
 are integrated through Phase 10. Android scoped delivery through P11.12 is
 merged: authentication, onboarding, accounts, recorded activity/transfers,
 recurrence, savings, dashboard/Insights and accessibility/secure-store checks.
-iOS remains a minimal SwiftUI integration host, not a matching financial client.
+iOS has a [native SwiftUI foundation](iosApp/README.md), not a matching financial client.
 
 See the [plans index](../docs/plans/README.md) for archived execution evidence.
 [Android alpha follow-ups](../docs/plans/active/2026-11-15-android-alpha.md) are
@@ -163,8 +163,10 @@ The entire refresh/storage transaction is serialized; concurrent due checks do
 not reuse a refresh generation. Saved pairs are removed before rotation to avoid
 crash/lost-response replay, trading seamless offline restoration for fresh sign-in
 after interruption. Logout distinguishes local removal from remote confirmation.
-Android owns the process instance; a future iOS UI must own its equivalent rather
-than instantiate competing coordinators. Financial repositories remain unconnected.
+Android and iOS each own a process instance rather than constructing competing
+coordinators from individual screens. See [iOS usage](iosApp/README.md#authentication).
+The iOS shell also connects [first-account setup](iosApp/README.md#first-account)
+and [read-only account browsing](iosApp/README.md#browse-accounts).
 
 See [Android usage](androidApp/README.md#authentication-and-session-lifecycle),
 [ADR-057](../docs/architecture/decisions/057-native-authentication-lifecycle.md) and
@@ -326,7 +328,7 @@ default in platform hosts. `ApiClient(baseUrl = "https://api.example.com")` stil
 allows explicit overrides for tests or local development.
 
 The transport uses this origin and the versioned API under `/v1`.
-Minimal P10.02 hosts still send no requests. A configured origin does not verify
+Native authentication uses this default. A configured origin does not verify
 server availability or grant remote administration access.
 
 ## Pinned baseline
@@ -413,8 +415,8 @@ reviewed creation. `PendingAccountStore` is a write-ahead journal, not an offlin
 draft API. Android encrypts the immutable command and key using Keystore AES-GCM,
 with owner/origin binding and no-backup storage. Unknown writes are recovered with
 the original key across process restarts and same-owner sign-ins, never replayed
-for another authenticated owner. iOS compiles/tests the common logic but has no
-native onboarding screen or journal adapter yet. See
+for another authenticated owner. iOS reuses the same coordinator and keeps its
+journal in a separate, device-only Keychain service. See the [native flow](iosApp/README.md#first-account) and
 [ADR-058](../docs/architecture/decisions/058-first-account-onboarding.md).
 
 ## Animated session-ready startup

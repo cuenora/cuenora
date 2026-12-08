@@ -1,11 +1,70 @@
-# Minimal iOS host
+# Cuenora for iOS
 
-P10.02 adds the native SwiftUI `Cuenora` app. Its only content is
-`SharedModule.shared.name` imported from `CuenoraShared`; it does not duplicate
-shared behavior, make network requests or implement the product design system.
-The development bundle ID `org.cuenora.ios` and iOS 15 minimum are provisional,
-not App Store reservations or a release support promise. Only ARM64 device and
-simulator builds are configured.
+The SwiftUI app has native navigation, Keychain-backed authentication,
+first-account setup, and account browsing (P12.01–P12.05). Home, Transactions,
+and Insights are not connected financial screens yet.
+
+- Standard text sizes use system tabs. At accessibility text sizes, a full-width
+  list keeps all four destinations reachable with native Back.
+- The [design tokens](../../DESIGN.md) supply light and dark colors and the base
+  heading and notice styles. Bundled Bodoni Moda and IBM Plex Mono scale with
+  Dynamic Type; their existing SIL OFL licenses ship in `Cuenora/Fonts`.
+- The development bundle ID `org.cuenora.ios` and iOS 15 minimum are provisional,
+  not App Store reservations or a release support promise. Only ARM64 device and
+  simulator builds are configured.
+
+## Authentication
+
+Sign-in and registration use the [official Cuenora wordmark](../../docs/product/visual-identity/logo/README.md),
+Bodoni Moda headings, and IBM Plex Mono field labels. The asset catalog selects
+the approved light and dark treatments. Text entry, buttons, and the tab bar
+remain native SwiftUI controls; the form does not imitate the navigation
+material.
+
+- Sign in or request an account from the first screen. Registration has a generic
+  response and does not sign in or establish financial authority.
+- On launch the app restores and rotates a saved pair. Returning to the
+  foreground checks whether it is due for renewal. The shared coordinator does
+  not retry an uncertain rotation with the same credential.
+- **Sign out** removes the local Keychain pair before asking the server to
+  revoke it. An unconfirmed remote sign-out is shown separately.
+- Authentication uses the shared build-time origin. The iOS app does not cache
+  passwords or use an insecure storage fallback. Sign-in marks the password for
+  system AutoFill; registration uses secure manual entry. Password recovery and
+  email app-link integration are not implemented.
+
+## First account
+
+After sign-in, verified owners with accounts go to the tab bar. An unverified
+owner can request a verification email, confirm a token, or recheck after
+browser verification. Mail acceptance does not verify the email.
+
+A verified new owner can add a normal or savings account in SEK, EUR, or USD,
+or defer setup. For an optional opening balance, confirm a profile time zone
+if none is saved, select the date, then review the exact amount before saving.
+
+If the save result is unknown, the app offers to retry the original request.
+The immutable command and key remain in a device-only Keychain journal bound
+to the backend origin and signed-in owner. Relaunching does not retry the
+write automatically. Additional-account creation and transaction entry remain
+separate work.
+
+## Browse accounts
+
+Accounts uses the [low-fidelity Pen overview and detail](../../docs/product/accounts-and-transactions-wireframes.md)
+(PDaOP and InPc2): currency sections; one open row per account with its name,
+type, status, and recorded balance; and identity before the primary balance
+in detail. iOS provides native navigation, Back, and pull-to-refresh.
+
+- Select a row to inspect its latest loaded record. Details do not make a
+  separate request; returning keeps the list and its loaded pages.
+- A failed first read is not an empty list. **Try again** retries a failed
+  page, and **Load more** requests the next page. A refresh starts from page one.
+- The display uses the shared exact money serialization, adapting the decimal
+  separator without converting the amount to floating point. There are no
+  partial totals, activity, or planning values in this slice.
+- The browser is owned by the authenticated session, not a tab. Sign-out
+  retires it. Acknowledging a first account invalidates an earlier empty list.
 
 ## Build without signing
 
@@ -42,7 +101,17 @@ no simulator/device was launched, no signing performed and no backend contacted.
 Shared tests were subsequently added in P10.03; later iOS work extends this
 project, not a competing host.
 
-## App-hosted Keychain tests
+## Simulator tests
+
+The shared scheme covers navigation, authentication, onboarding, and account
+browsing in UI tests, plus the app-hosted Keychain tests. Always use a new disposable simulator.
+Authentication and onboarding tests use a loopback-only fixture with synthetic
+credentials and the real simulator Keychain; the endpoint override is compiled
+only in Debug simulator builds.
+Use `-only-testing:CuenoraUITests` for UI tests or
+`-only-testing:CuenoraSessionTests` for Keychain tests.
+
+### App-hosted Keychain tests
 
 P10.07 adds `CuenoraSessionTests` to the existing scheme. These six Swift XCTest
 cases call the shared public SessionStore API, including pair replacement/clear,

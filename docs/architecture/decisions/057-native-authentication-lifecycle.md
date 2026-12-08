@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-08
-- **Roadmap:** P11.02
+- **Roadmap:** P11.02, adopted on iOS by P12.03
 
 ## Decision
 
@@ -45,6 +45,19 @@ non-saveable TextFieldState, and clearing on submit, mode change, background and
 disposal. The production window uses FLAG_SECURE. Internet permission enables the
 existing HTTPS transport; no HTTP exception or alternate backend is introduced.
 The test-only foundation Activity has no production graph/network access.
+
+### iOS adoption (P12.03)
+
+SwiftUI uses one process-owned adapter over the same AuthSession. The adapter
+owns its coroutine scope and binds the HTTP client to the matching Keychain
+namespace. It exports only presentation state and operation status. SwiftUI
+checks the session on launch and on foreground activation; replacing a view
+cannot cancel ongoing credential rotation. The native shell stays behind the
+gate, and its destinations do not grant any financial authority.
+
+Navigation and authentication tests use a loopback-only HTTP fixture and
+synthetic credentials through the normal session coordinator and simulator
+Keychain. Its origin override is available only in Debug simulator builds.
 
 ## Tradeoffs and limits
 

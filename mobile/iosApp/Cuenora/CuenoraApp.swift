@@ -1,12 +1,12 @@
-import CuenoraShared
 import SwiftUI
 
 @main
 struct CuenoraApp: App {
+    @MainActor private static let authentication = Authentication()
+
     var body: some Scene {
         WindowGroup {
-            Text(SharedModule.shared.name)
-                .padding()
+            AuthenticationGate(authentication: Self.authentication)
         }
     }
 }

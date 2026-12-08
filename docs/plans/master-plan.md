@@ -24,7 +24,7 @@ retained; P15.06 is a superseded slot, not an additional implementation task.
 | Savings (Phase 08) | Immutable terms/rates, exact daily/payout calculators, explainable read-only forecast, actual interest and isolation regressions; PR #96–#101 | Documented forecast limits remain; no bank reconciliation or automatic interest posting |
 | Reports (Phase 09) | Currency-separated flows, category distribution, monthly series, balance history, account planning and query/regression evidence; PR #102–#103 | Native presentation and production workload validation |
 | Runtime and operations (Phase 14) | Alpha.5 published for AMD64/ARM64 through PR #111; operator-reported healthy container, public liveness/readiness and controlled PostgreSQL stop/start recovery; initial schema, restricted API-role cutover and scoped identity/account/transfer/recurrence checks | Complete least-privilege/network evidence, full proxy/traffic-admission configuration, production/upgrade migrations, backups/restore, monitoring, privacy/security and rollback evidence |
-| Mobile and broad E2E (Phases 10–13) | Shared foundation/contracts/tests and Android P11.01–P11.12 scoped delivery merged through #119–#145; native financial forms, history, recurrence, savings and Insights exist. Alpha follow-ups are merged in #147–#160, #163–#167 and #169–#174 | Full Pen fidelity and physical IME/layout feedback remain open; iOS stays a minimal host; broad shared E2E, supported-device certification and production readiness are not established |
+| Mobile and broad E2E (Phases 10–13) | Shared foundation/contracts/tests and Android P11.01–P11.12 scoped delivery merged through #119–#145; native financial forms, history, recurrence, savings and Insights exist. Alpha follow-ups are merged in #147–#160, #163–#167 and #169–#174 | Full Pen fidelity and physical IME/layout feedback remain open; iOS has native navigation, authentication, first-account setup, and account browsing; broad shared E2E, supported-device certification and production readiness are not established |
 
 The alpha.5 source was `05bdd7a` (PR #111), following PR #110 staging
 helpers/runbooks, PR #109 publication support and PR #108 roadmap reconciliation.
@@ -605,11 +605,11 @@ were verified on 2026-11-08; see the [execution record](completed/2026-11-07-sha
 
 ### Phase 12 — iOS native UI
 
-- [ ] P12.01 Create the Xcode SwiftUI project linked to KMP shared logic. P10.02 supplies the baseline host; extend and verify that existing project rather than creating a competing app. This later phase task is not marked complete by the minimal scaffold alone.
-- [ ] P12.02 Build SwiftUI navigation, theme, and base components.
-- [ ] P12.03 Implement login/registration using Keychain-backed sessions.
-- [ ] P12.04 Implement first-account onboarding.
-- [ ] P12.05 Implement account list/details.
+- [x] P12.01 Extend the existing Xcode SwiftUI host linked to KMP shared logic. The simulator smoke test exercises the shared-module app launch and the scheme retains the app-hosted Keychain tests. See the [iOS host](../../mobile/iosApp/README.md).
+- [x] P12.02 Build SwiftUI navigation, theme, and base components. System tabs and the accessibility-size destination list work with the same four destinations; light and dark brand roles, scalable fonts, and the base heading and notice are in use. Two native UI tests and six existing Keychain tests pass; no auth or financial screens are connected.
+- [x] P12.03 Implement login/registration using Keychain-backed sessions. The existing native shell is gated by shared authentication; the isolated iOS simulator checks cover generic registration, failed-login retry, restoration with rotation, and sign-out. See the [execution record](active/2026-12-07-ios-authentication.md).
+- [x] P12.04 Implement first-account onboarding. Native iOS verifies the profile, reviews the account and optional exact dated opening, and recovers uncertain writes using a device-only Keychain journal. Existing owners bypass setup. See the [execution record](active/2026-12-07-ios-first-account.md).
+- [x] P12.05 Implement account list/details. Native iOS browses the verified owner's accounts by currency with exact recorded balances, native detail/Back, and explicit pagination and recovery. See the [execution record](active/2026-12-07-ios-account-browsing.md).
 - [ ] P12.06 Implement dated income/expense forms with optional account.
 - [ ] P12.07 Implement transactions list and filters.
 - [ ] P12.08 Implement transfer form and confirmation.

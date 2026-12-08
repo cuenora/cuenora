@@ -37,6 +37,9 @@ It does not implement the later financial screens.
   and what the person can do next. Do not imply live bank data or payment execution.
 - **Keep the interface calm.** Use clear hierarchy, open rows, restrained surfaces
   and whitespace rather than excessive cards, gradients, shadows or decoration.
+- **Start from the low-fidelity Pen frame.** Match its screen hierarchy, content
+  order, and navigation before applying visual styling. Keep out-of-phase actions
+  or unavailable data out of the screen rather than adding inactive substitutes.
 - **Respect native behavior.** Share concepts and financial semantics while
   retaining platform-appropriate navigation, controls and accessibility behavior.
 - **Let content grow.** Adapt layout before shrinking type or hiding a critical
