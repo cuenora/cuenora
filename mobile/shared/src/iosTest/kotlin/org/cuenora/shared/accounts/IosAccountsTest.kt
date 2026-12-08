@@ -162,11 +162,12 @@ class IosAccountsTest {
         runCurrent()
         browser.loadMore()
         runCurrent()
+        val firstAccount = latest.rows.first()
         val account = latest.rows.last()
         assertEquals("10.00", account.balance)
 
         recorded = true
-        browser.refreshAfterPosting(account.id)
+        browser.refreshAfterPosting(listOf(firstAccount.id, account.id))
         runCurrent()
 
         assertEquals(listOf(null, "second", null, "second"), cursors)

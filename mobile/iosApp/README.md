@@ -1,8 +1,8 @@
 # Cuenora for iOS
 
 The SwiftUI app has native navigation, Keychain-backed authentication,
-first-account setup, account browsing, dated income/expense recording, and
-transaction history (P12.01–P12.07). Insights is not connected yet.
+first-account setup, account browsing, dated income/expense recording,
+transaction history, and transfer confirmation (P12.01–P12.08). Insights is not connected yet.
 
 - Standard text sizes use system tabs. At accessibility text sizes, a full-width
   list keeps all four destinations reachable with native Back.
@@ -77,6 +77,23 @@ with native controls and an explicit review before saving.
 If the response is uncertain, reopen either recording action and choose
 **Retry original request**. The app preserves the original details and key
 in a device-only Keychain record, never replaying on sign-in or launch.
+
+## Record a transfer
+
+Choose **Record transfer** from Home, Transactions, or an active account.
+From account details, that account is proposed as the source. Pick two distinct
+active accounts, enter the actual amounts sent and received, and choose the
+business date. The accounts determine the currencies; amounts in the same
+currency must match.
+
+Review both movements before confirming. An optional reference rate is quoted
+in destination units per source unit. A discrepancy is informational: the app
+records the two confirmed amounts, not the rate-implied amount. Cuenora does
+not execute bank payments or count transfers as income or spending.
+
+If confirmation is uncertain, any recording action can reopen the original
+transfer. **Retry original request** resends the original amounts, details, and
+key; neither relaunching nor reopening the form posts automatically.
 
 ## Browse transaction history
 

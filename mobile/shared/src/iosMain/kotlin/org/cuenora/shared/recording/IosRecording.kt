@@ -3,11 +3,14 @@ package org.cuenora.shared.recording
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.jsonPrimitive
 import org.cuenora.shared.domain.AccountStatus
 import org.cuenora.shared.domain.AccountType
 import org.cuenora.shared.domain.Currency
 import org.cuenora.shared.domain.TransactionKind
+import org.cuenora.shared.repository.canonicalQuote
 import org.cuenora.shared.repository.wireId
+import org.cuenora.shared.repository.writeMoney
 import org.cuenora.shared.validation.TransactionForm
 
 class IosRecordingChoice internal constructor(val id: String, val name: String, val currency: String?)
@@ -17,6 +20,7 @@ class IosRecordingPresentation internal constructor(internal val source: Recordi
     val stage = source.stage
     val isBusy = source.busy
     val isIncome = source.form.kind == TransactionKind.INCOME
+    val isTransfer = source.form.kind == TransactionKind.TRANSFER
     val isVerified = source.profile?.emailVerified == true
     val confirmedZone = source.profile?.timeZone
     val amount = source.form.amount
@@ -24,6 +28,13 @@ class IosRecordingPresentation internal constructor(internal val source: Recordi
     val date = source.form.occurredOn
     val draftDescription = source.form.description
     val accountId = source.form.accountId?.let(::wireId)
+    val destinationAccountId = source.form.destinationAccountId?.let(::wireId)
+    val receivedAmount = source.form.receivedAmount
+    val receivedCurrency = source.form.receivedCurrency?.name
+    val quotedRate = source.form.quotedRate?.takeIf { source.rateComparison != null }?.let(::canonicalQuote)
+    val indicativeReceivedAmount = source.rateComparison?.indicativeReceivedAmount?.let { writeMoney(it).jsonPrimitive.content }
+    val rateDifference = source.rateComparison?.difference?.let { writeMoney(it).jsonPrimitive.content }
+    val rateMismatch = source.rateComparison?.mismatch == true
     val categoryId = source.form.categoryId?.let(::wireId)
     val issues = source.issues
     val notice = source.notice
@@ -40,7 +51,7 @@ class IosRecordingPresentation internal constructor(internal val source: Recordi
 class IosRecording internal constructor(
     private val session: RecordingSession,
     private val scope: CoroutineScope,
-    private val linkedEntryRecorded: (String) -> Unit,
+    private val linkedEntryRecorded: (List<String>) -> Unit,
     private val entryRecorded: () -> Unit = {},
 ) {
     private var observation: Job? = null
@@ -56,6 +67,13 @@ class IosRecording internal constructor(
         scope.launch {
             if (retired || session.state.value.stage != RecordingStage.Closed) return@launch
             if (income) session.beginIncome() else session.begin()
+        }
+    }
+
+    fun beginTransfer() {
+        scope.launch {
+            if (retired || session.state.value.stage != RecordingStage.Closed) return@launch
+            session.beginTransfer()
         }
     }
 
@@ -76,7 +94,7 @@ class IosRecording internal constructor(
         accountId: String?,
         categoryId: String?,
     ) {
-        if (retired || current.source !== session.state.value || current.stage != RecordingStage.Form) return
+        if (retired || current.source !== session.state.value || current.stage != RecordingStage.Form || current.isTransfer) return
         val unit = Currency.entries.firstOrNull { it.name == currency } ?: return
         val account = accountId?.let { id ->
             current.source.accounts.firstOrNull { wireId(it.id) == id }?.id ?: return
@@ -88,13 +106,43 @@ class IosRecording internal constructor(
         session.review()
     }
 
+    fun reviewTransfer(
+        current: IosRecordingPresentation,
+        amount: String,
+        receivedAmount: String,
+        date: String,
+        description: String?,
+        accountId: String?,
+        destinationAccountId: String?,
+        quotedRate: String?,
+    ) {
+        if (retired || current.source !== session.state.value || current.stage != RecordingStage.Form || !current.isTransfer) return
+        val source = accountId?.let { id -> current.source.accounts.firstOrNull { wireId(it.id) == id } ?: return }
+        val destination = destinationAccountId?.let { id -> current.source.accounts.firstOrNull { wireId(it.id) == id } ?: return }
+        val form = TransactionForm(
+            kind = TransactionKind.TRANSFER,
+            amount = amount,
+            currency = source?.currency ?: current.source.form.currency,
+            occurredOn = date,
+            accountId = source?.id,
+            description = description,
+            destinationAccountId = destination?.id,
+            receivedAmount = receivedAmount,
+            receivedCurrency = destination?.currency,
+            quotedRate = quotedRate,
+        )
+        session.update(form)
+        session.review()
+    }
+
     fun save(current: IosRecordingPresentation) {
         scope.launch {
             if (retired || current.source !== session.state.value ||
                 current.stage !in setOf(RecordingStage.Review, RecordingStage.Uncertain)) return@launch
             session.save()
             if (!retired && session.state.value.stage == RecordingStage.Saved) {
-                current.accountId?.let(linkedEntryRecorded)
+                listOfNotNull(current.accountId, current.destinationAccountId).takeIf { it.isNotEmpty() }
+                    ?.let(linkedEntryRecorded)
                 entryRecorded()
             }
         }

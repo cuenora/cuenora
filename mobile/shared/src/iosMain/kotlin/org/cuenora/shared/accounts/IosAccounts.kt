@@ -96,11 +96,12 @@ class IosAccounts internal constructor(
     }
 
     /** Refresh the server balance without losing a linked detail from an already loaded page. */
-    internal fun refreshAfterPosting(accountId: String) {
+    internal fun refreshAfterPosting(accountIds: List<String>) {
         if (retired) return
         val before = state.value
         if (!before.loaded && !before.busy) return
-        val pageBudget = if (before.rows.any { it.id == accountId }) consumedCursors.size else 0
+        val visibleAffected = before.rows.mapNotNull { it.id.takeIf(accountIds::contains) }.toSet()
+        val pageBudget = if (visibleAffected.isEmpty()) 0 else consumedCursors.size
         reset()
         val refreshGeneration = generation
         scope.launch {
@@ -109,7 +110,7 @@ class IosAccounts internal constructor(
             repeat(pageBudget) {
                 val current = state.value
                 if (!isCurrent(refreshGeneration) || current.busy || current.failure != null ||
-                    current.cursor == null || current.rows.any { it.id == accountId }) return@launch
+                    current.cursor == null || visibleAffected.all { id -> current.rows.any { it.id == id } }) return@launch
                 load(append = true)
             }
         }

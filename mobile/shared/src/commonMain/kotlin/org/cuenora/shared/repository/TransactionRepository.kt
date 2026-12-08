@@ -227,7 +227,7 @@ private fun validateCreated(record: TransactionRecord, command: TransactionCreat
     require(matches) { "Created transaction does not match request" }
 }
 
-private fun canonicalQuote(value: String): String {
+internal fun canonicalQuote(value: String): String {
     require(Regex("[0-9]+(?:\\.[0-9]{1,12})?").matches(value)) { "Invalid quoted rate" }
     val whole = value.substringBefore('.').trimStart('0').ifEmpty { "0" }
     val fraction = value.substringAfter('.', "").trimEnd('0')
