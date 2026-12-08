@@ -5,6 +5,7 @@ struct AppShell: View {
     @Environment(\.colorScheme) private var colorScheme
     let signOut: () -> Void
     let renewing: Bool
+    let firstAccount: (() -> Void)?
 
     var body: some View {
         Group {
@@ -48,7 +49,7 @@ struct AppShell: View {
     }
 
     private func screen(for destination: Destination) -> some View {
-        DestinationScreen(destination: destination)
+        DestinationScreen(destination: destination, firstAccount: destination == .home ? firstAccount : nil)
             .navigationTitle("Cuenora")
             .navigationBarTitleDisplayMode(.inline)
     }
@@ -111,6 +112,7 @@ private enum Destination: String, CaseIterable, Identifiable {
 private struct DestinationScreen: View {
     @Environment(\.colorScheme) private var colorScheme
     let destination: Destination
+    let firstAccount: (() -> Void)?
 
     var body: some View {
         let theme = CuenoraTheme(colorScheme)
@@ -122,8 +124,14 @@ private struct DestinationScreen: View {
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("destination.\(destination.id)")
 
-                CuenoraNotice(title: "Not connected yet", message: destination.summary)
-
+                if let firstAccount {
+                    CuenoraNotice(title: "No accounts yet", message: "Add an account when you’re ready.")
+                    Button("Add account", action: firstAccount)
+                        .buttonStyle(.bordered)
+                        .accessibilityIdentifier("onboarding.resume")
+                } else {
+                    CuenoraNotice(title: "Not connected yet", message: destination.summary)
+                }
             }
             .frame(maxWidth: 560, alignment: .leading)
             .padding(24)

@@ -53,6 +53,20 @@ An explicit validation rejection permits correction, without treating a lost
 response as rejection. Cancellation before financial submission makes no financial
 write; cancellation after submission preserves recovery state.
 
+### iOS adoption (P12.04)
+
+SwiftUI uses one process-owned onboarding facade per authenticated session.
+Each window observes the same presentation; a save is accepted only for the
+snapshot the user confirmed. A sign-out retires that facade without deleting a
+pending financial request.
+
+The iOS journal reuses native Keychain query helpers under a distinct,
+non-synchronizing, device-only service. Selectors bind the saved command and
+key to the backend origin and the server-derived owner. Keychain adds a new
+item atomically; an existing item must contain the same command and key and
+is never overwritten. The shared coordinator continues to own write ordering
+and recovery.
+
 ## Consequences and limits
 
 The backend must expose the new profile read before a deployed mobile client can

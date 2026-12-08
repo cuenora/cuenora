@@ -1,7 +1,8 @@
 # Cuenora for iOS
 
-The SwiftUI app has native navigation and Keychain-backed authentication
-(P12.01–P12.03). Financial screens are not connected.
+The SwiftUI app has native navigation, Keychain-backed authentication, and
+first-account setup (P12.01–P12.04). Account browsing and other financial
+screens are not connected.
 
 - Standard text sizes use system tabs. At accessibility text sizes, a full-width
   list keeps all four destinations reachable with native Back.
@@ -31,6 +32,22 @@ material.
   passwords or use an insecure storage fallback. Sign-in marks the password for
   system AutoFill; registration uses secure manual entry. Password recovery and
   email app-link integration are not implemented.
+
+## First account
+
+After sign-in, verified owners with accounts go to the tab bar. An unverified
+owner can request a verification email, confirm a token, or recheck after
+browser verification. Mail acceptance does not verify the email.
+
+A verified new owner can add a normal or savings account in SEK, EUR, or USD,
+or defer setup. For an optional opening balance, confirm a profile time zone
+if none is saved, select the date, then review the exact amount before saving.
+
+If the save result is unknown, the app offers to retry the original request.
+The immutable command and key remain in a device-only Keychain journal bound
+to the backend origin and signed-in owner. Relaunching does not retry the
+write automatically. Additional-account creation and transaction entry remain
+separate work.
 
 ## Build without signing
 
@@ -69,9 +86,9 @@ project, not a competing host.
 
 ## Simulator tests
 
-The shared scheme runs native navigation and authentication UI tests and the
+The shared scheme runs native navigation, authentication, and first-account UI tests and the
 app-hosted Keychain tests. Always use a new disposable simulator.
-Authentication tests use a loopback-only fixture with synthetic
+Authentication and onboarding tests use a loopback-only fixture with synthetic
 credentials and the real simulator Keychain; the endpoint override is compiled
 only in Debug simulator builds.
 Use `-only-testing:CuenoraUITests` for UI tests or

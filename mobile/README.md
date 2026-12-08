@@ -413,8 +413,8 @@ reviewed creation. `PendingAccountStore` is a write-ahead journal, not an offlin
 draft API. Android encrypts the immutable command and key using Keystore AES-GCM,
 with owner/origin binding and no-backup storage. Unknown writes are recovered with
 the original key across process restarts and same-owner sign-ins, never replayed
-for another authenticated owner. iOS compiles/tests the common logic but has no
-native onboarding screen or journal adapter yet. See
+for another authenticated owner. iOS reuses the same coordinator and keeps its
+journal in a separate, device-only Keychain service. See the [native flow](iosApp/README.md#first-account) and
 [ADR-058](../docs/architecture/decisions/058-first-account-onboarding.md).
 
 ## Animated session-ready startup

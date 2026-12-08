@@ -5,6 +5,7 @@ import SwiftUI
 final class Authentication: ObservableObject {
     @Published private(set) var presentation: IosAuthPresentation?
     @Published private(set) var signingOut = false
+    @Published private(set) var firstAccount: FirstAccountModel?
     private(set) var formWasVisible = false
     private let native: IosAuthentication
 
@@ -19,6 +20,13 @@ final class Authentication: ObservableObject {
             }
             if value.state.phase != .signedin && value.state.phase != .renewing {
                 self.signingOut = false
+            }
+            if let onboarding = value.onboarding {
+                if self.firstAccount?.native !== onboarding {
+                    self.firstAccount = FirstAccountModel(onboarding)
+                }
+            } else {
+                self.firstAccount = nil
             }
             self.presentation = value
         }
@@ -72,8 +80,14 @@ struct AuthenticationGate: View {
                 } else if phase == .signedin || phase == .renewing {
                     if authentication.signingOut {
                         ProgressView("Signing out…")
+                    } else if let firstAccount = authentication.firstAccount {
+                        SignedInFirstAccount(
+                            model: firstAccount,
+                            signOut: authentication.signOut,
+                            renewing: phase == .renewing
+                        )
                     } else {
-                        AppShell(signOut: authentication.signOut, renewing: phase == .renewing)
+                        ProgressView("Checking your account…")
                     }
                 } else if phase == .storageblocked {
                     VStack(spacing: 20) {

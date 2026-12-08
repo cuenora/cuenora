@@ -4,6 +4,7 @@ This directory holds Cuenora's **version-controlled development plans**. `docs/p
 
 ## Start here
 
+- **[iOS first-account setup](active/2026-12-07-ios-first-account.md)** — native verification, reviewed account creation and recovery (P12.04).
 - **[iOS authentication](active/2026-12-07-ios-authentication.md)** — native sign-in, registration, and the shared Keychain-backed session lifecycle (P12.03).
 
 - **[Android alpha actions and design fidelity](active/2026-11-15-android-alpha.md)** — verified action/input slices merged in PRs #147–#160, #163–#167 and #169–#174; full Pen fidelity and physical keyboard/layout feedback remain open.
