@@ -108,6 +108,28 @@ An empty filtered result offers **Clear filters**. **Load more** requests
 the next page using the same filters; retry resumes a failed page unless
 access was denied. Pull to refresh returns to page one.
 
+## Manage recurring expenses and due payments
+
+From Home, open **Upcoming payments**. These entries are plans, not recorded
+expenses. A missed due date does not change a balance, and an unassigned
+payment does not belong to an account.
+
+- **Manage recurring rules** opens rule details. Create or edit the amount,
+  schedule, explicit rule time zone, optional account, and category. Review
+  before applying. Pausing stops generation, not existing planned payments;
+  resuming does not recreate missed slots from the pause.
+- On a planned payment, choose **Record actual payment** and enter the actual
+  business date. Review the amount, date, and optional account before
+  confirming. Skip and postpone are planning changes only; neither posts an
+  expense. Postponement changes the due date but keeps the original scheduled
+  date.
+- If a keyed request is uncertain, choose **Review original request** and then
+  **Retry original request**. The device-only Keychain journal keeps the
+  original request and key. Opening the app or the screen never replays it.
+
+See the [recurrence lifecycle](../../docs/product/recurrence-lifecycle.md) for
+the distinction between a rule, an occurrence, and a recorded expense.
+
 ## Build without signing
 
 First configure Java and the Android SDK as described in the
@@ -146,7 +168,8 @@ project, not a competing host.
 ## Simulator tests
 
 The shared scheme covers navigation, authentication, onboarding, and account
-browsing, recording, and transaction history in UI tests, plus the app-hosted Keychain tests. Always use a new disposable simulator.
+browsing, recording, transaction history, and recurrence in UI tests, plus the
+app-hosted Keychain tests. Always use a new disposable simulator.
 Authentication and onboarding tests use a loopback-only fixture with synthetic
 credentials and the real simulator Keychain; the endpoint override is compiled
 only in Debug simulator builds.

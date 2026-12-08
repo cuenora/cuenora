@@ -17,6 +17,7 @@ struct SignedInFirstAccount: View {
     let accounts: AccountsModel
     let recording: RecordingModel
     let history: TransactionHistoryModel
+    let recurrence: RecurrenceModel
     @State private var enteredShell = false
     let signOut: () -> Void
     let renewing: Bool
@@ -27,6 +28,7 @@ struct SignedInFirstAccount: View {
                 accounts: accounts,
                 recording: recording,
                 history: history,
+                recurrence: recurrence,
                 signOut: signOut,
                 renewing: renewing,
                 firstAccount: model.presentation?.stage == .empty ? { enteredShell = false } : nil
@@ -352,6 +354,7 @@ struct ZoneSelection: View {
 
     @State private var query = ""
     @Environment(\.dismiss) private var dismiss
+    var title: LocalizedStringKey = "Profile time zone"
     let choose: (String) -> Void
 
     var body: some View {
@@ -360,7 +363,7 @@ struct ZoneSelection: View {
                 Button(zone) { choose(zone) }
             }
             .searchable(text: $query)
-            .navigationTitle("Profile time zone")
+            .navigationTitle(title)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }

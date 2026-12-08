@@ -152,3 +152,6 @@ private fun uuidText(high: Long, low: Long): String {
 }
 private fun wireId(id: RuleId): String = uuidText(id.highBits, id.lowBits)
 private fun wireId(id: OccurrenceId): String = uuidText(id.highBits, id.lowBits)
+
+internal fun recurrenceRuleIdentity(id: RuleId): String = wireId(id)
+internal fun recurrenceOccurrenceIdentity(id: OccurrenceId): String = wireId(id)

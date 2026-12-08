@@ -134,7 +134,23 @@ class AuthenticatedRecurrenceSession(
         else update { copy(review = RecurrenceReview.Postpone(id, dueOn), notice = null) }
     }
 
-    fun cancelReview() { if (!retired && !state.value.busy) update { copy(review = null, issues = emptyList(), notice = null) } }
+    fun cancelReview() = clearReview(preserveOperationNotice = false)
+
+    /** Dismissing an editor must not acknowledge access, storage, or post-write read failures. */
+    internal fun dismissReview() = clearReview(preserveOperationNotice = true)
+
+    private fun clearReview(preserveOperationNotice: Boolean) {
+        if (retired || state.value.busy) return
+        update {
+            val remainingNotice = when {
+                !preserveOperationNotice -> null
+                notice == RecurrenceNotice.InvalidForm || notice == RecurrenceNotice.ZoneRequired ||
+                    notice == RecurrenceNotice.RequestRejected -> null
+                else -> notice
+            }
+            copy(review = null, issues = emptyList(), notice = remainingNotice)
+        }
+    }
 
     suspend fun submitReviewed() = operation {
         if (pending != null || state.value.pendingRetry) { update { copy(notice = RecurrenceNotice.WriteUncertain) }; return@operation }
