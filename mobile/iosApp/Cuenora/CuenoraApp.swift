@@ -3,11 +3,14 @@ import SwiftUI
 
 @main
 struct CuenoraApp: App {
+    init() {
+        // Keep the static shared module linked into the host for the Keychain test bundle.
+        _ = SharedModule.shared
+    }
+
     var body: some Scene {
         WindowGroup {
-            Text(SharedModule.shared.name)
-                .padding()
-                .accessibilityIdentifier("host.sharedModule")
+            AppShell()
         }
     }
 }

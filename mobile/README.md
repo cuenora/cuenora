@@ -4,7 +4,7 @@ The shared Kotlin Multiplatform foundation, exact financial contracts and tests
 are integrated through Phase 10. Android scoped delivery through P11.12 is
 merged: authentication, onboarding, accounts, recorded activity/transfers,
 recurrence, savings, dashboard/Insights and accessibility/secure-store checks.
-iOS remains a minimal SwiftUI integration host, not a matching financial client.
+iOS has a [native SwiftUI foundation](iosApp/README.md), not a matching financial client.
 
 See the [plans index](../docs/plans/README.md) for archived execution evidence.
 [Android alpha follow-ups](../docs/plans/active/2026-11-15-android-alpha.md) are

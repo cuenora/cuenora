@@ -1,9 +1,14 @@
 # Cuenora for iOS
 
-The SwiftUI host runs the existing Kotlin Multiplatform module and displays its
-name on launch (P12.01). No authentication or financial screens are connected.
+The SwiftUI app has native navigation and a Cuenora theme (P12.01–P12.02).
+Authentication and financial screens are not connected.
 
-The development bundle ID `org.cuenora.ios` and iOS 15 minimum are provisional,
+- Standard text sizes use system tabs. At accessibility text sizes, a full-width
+  list keeps all four destinations reachable with native Back.
+- The [design tokens](../../DESIGN.md) supply light and dark colors and the base
+  heading and notice styles. Bundled Bodoni Moda and IBM Plex Mono scale with
+  Dynamic Type; their existing SIL OFL licenses ship in `Cuenora/Fonts`.
+- The development bundle ID `org.cuenora.ios` and iOS 15 minimum are provisional,
   not App Store reservations or a release support promise. Only ARM64 device and
   simulator builds are configured.
 
@@ -44,7 +49,7 @@ project, not a competing host.
 
 ## Simulator tests
 
-The shared scheme runs a host-launch UI smoke test and the
+The shared scheme runs native navigation UI tests and the
 app-hosted Keychain tests. Always use a new disposable simulator.
 Use `-only-testing:CuenoraUITests` for UI tests or
 `-only-testing:CuenoraSessionTests` for Keychain tests.

@@ -24,7 +24,7 @@ reporting and payment-planning boundaries; see the master plan for per-task impl
    and [dependency order](plans/master-plan.md#13-current-implementation-order).
    Android financial workflows through P11.12 are merged with scoped verification;
    alpha follow-ups are merged in PRs #147–#160, #163–#167 and #169–#174, while full Pen fidelity remains open.
-   The native iOS host has a simulator launch test; broad E2E and production readiness
+   iOS has native navigation and a theme foundation; broad E2E and production readiness
    are not established.
    The [mobile foundation](../mobile/README.md) has separate build instructions.
 3. Select one focused task from the [backlog mapping](product/backlog.md).
