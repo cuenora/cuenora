@@ -7,6 +7,7 @@ struct AppShell: View {
     let recording: RecordingModel
     let history: TransactionHistoryModel
     let recurrence: RecurrenceModel
+    let savings: SavingsModel
     @State private var recordingRoute: RecordingRoute?
     let signOut: () -> Void
     let renewing: Bool
@@ -59,7 +60,7 @@ struct AppShell: View {
     @ViewBuilder
     private func screen(for destination: Destination) -> some View {
         if destination == .accounts {
-            AccountsScreen(model: accounts, firstAccount: firstAccount, record: openRecording)
+            AccountsScreen(model: accounts, savings: savings, firstAccount: firstAccount, record: openRecording)
         } else if destination == .transactions {
             TransactionHistoryScreen(model: history, record: openRecording)
         } else {
@@ -67,7 +68,8 @@ struct AppShell: View {
                 destination: destination,
                 firstAccount: destination == .home ? firstAccount : nil,
                 record: destination == .home ? openRecording : nil,
-                recurrence: destination == .home ? recurrence : nil
+                recurrence: destination == .home ? recurrence : nil,
+                savings: destination == .home ? SavingsOverview(accounts: accounts, model: savings) : nil
             )
                 .navigationTitle("Cuenora")
                 .navigationBarTitleDisplayMode(.inline)
@@ -139,6 +141,7 @@ private struct DestinationScreen: View {
     let firstAccount: (() -> Void)?
     let record: ((RecordingRoute) -> Void)?
     let recurrence: RecurrenceModel?
+    let savings: SavingsOverview?
 
     var body: some View {
         let theme = CuenoraTheme(colorScheme)
@@ -158,6 +161,16 @@ private struct DestinationScreen: View {
                     }
                     .buttonStyle(.bordered)
                     .accessibilityIdentifier("recurrence.open")
+                }
+
+                if let savings {
+                    NavigationLink {
+                        savings
+                    } label: {
+                        Label("Savings", systemImage: "banknote")
+                    }
+                    .buttonStyle(.bordered)
+                    .accessibilityIdentifier("savings.fromHome")
                 }
 
                 if let record { RecordingActions(open: record) }

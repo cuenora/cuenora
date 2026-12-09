@@ -5,6 +5,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.jsonPrimitive
 import org.cuenora.shared.accounts.IosAccountRow
+import org.cuenora.shared.domain.Account
 import org.cuenora.shared.domain.AccountId
 import org.cuenora.shared.domain.AccountStatus
 import org.cuenora.shared.domain.BusinessDate
@@ -27,6 +28,7 @@ class IosSavings internal constructor(
     private var retired = false
     private var operation: Job? = null
     private var selection: Job? = null
+    private var requestedAccount: Account? = null
     private var observation: Job? = null
 
     fun observe(observer: (SavingsState) -> Unit) {
@@ -37,15 +39,18 @@ class IosSavings internal constructor(
 
     fun open(row: IosAccountRow) {
         if (!row.isSavings || retired) return
-        // Rapid navigation can replace a queued read but must never cancel an in-flight write.
-        val previous = selection
-        previous?.cancel()
+        requestedAccount = row.account
+        if (selection?.isActive == true) return
+        // Reads can rotate credentials inline. Finish an active read or write, then open
+        // the latest requested account without cancelling an interim credential rotation.
         selection = scope.launch {
-            previous?.join()
             operation?.join()
-            if (!retired && (session.state.value.account?.id != row.account.id ||
-                    session.state.value.stage == SavingsStage.Closed)) {
-                session.open(row.account)
+            while (!retired) {
+                val account = requestedAccount ?: break
+                requestedAccount = null
+                if (session.state.value.account?.id != account.id || session.state.value.stage == SavingsStage.Closed) {
+                    session.open(account)
+                }
             }
         }
     }
@@ -104,6 +109,7 @@ class IosSavings internal constructor(
 
     internal fun retire() {
         retired = true
+        requestedAccount = null
         session.clear()
         observation?.cancel()
         selection?.cancel()

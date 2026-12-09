@@ -25,10 +25,12 @@
 		E0000000000000000000000D /* AccountsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0000000000000000000000E; };
 		E0000000000000000000000F /* RecordingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000010; };
 		E00000000000000000000011 /* RecurrenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000012; };
+		E00000000000000000000031 /* SavingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000032; };
 		F00000000000000000000015 /* Accounts.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000016; };
 		F00000000000000000000017 /* Recording.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000018; };
 		F00000000000000000000019 /* TransactionHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0000000000000000000001A; };
 		F0000000000000000000001B /* Recurrence.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0000000000000000000001C; };
+		F00000000000000000000031 /* Savings.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000032; };
 		F0000000000000000000001D /* RecurrenceEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0000000000000000000001E; };
 /* End PBXBuildFile section */
 
@@ -88,10 +90,12 @@
 		E0000000000000000000000E /* AccountsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountsTests.swift; sourceTree = "<group>"; };
 		E00000000000000000000010 /* RecordingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingTests.swift; sourceTree = "<group>"; };
 		E00000000000000000000012 /* RecurrenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecurrenceTests.swift; sourceTree = "<group>"; };
+		E00000000000000000000032 /* SavingsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavingsTests.swift; sourceTree = "<group>"; };
 		F00000000000000000000016 /* Accounts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Accounts.swift; sourceTree = "<group>"; };
 		F00000000000000000000018 /* Recording.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Recording.swift; sourceTree = "<group>"; };
 		F0000000000000000000001A /* TransactionHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransactionHistory.swift; sourceTree = "<group>"; };
 		F0000000000000000000001C /* Recurrence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Recurrence.swift; sourceTree = "<group>"; };
+		F00000000000000000000032 /* Savings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Savings.swift; sourceTree = "<group>"; };
 		F0000000000000000000001E /* RecurrenceEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecurrenceEditor.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -132,6 +136,7 @@
 				F00000000000000000000018 /* Recording.swift */,
 				F0000000000000000000001A /* TransactionHistory.swift */,
 				F0000000000000000000001C /* Recurrence.swift */,
+				F00000000000000000000032 /* Savings.swift */,
 				F0000000000000000000001E /* RecurrenceEditor.swift */,
 				F00000000000000000000014 /* FirstAccount.swift */,
 				F00000000000000000000004 /* CuenoraTheme.swift */,
@@ -159,7 +164,7 @@
 		};
 		E00000000000000000000005 /* CuenoraUITests */ = {
 			isa = PBXGroup;
-			children = (E00000000000000000000002 /* AppShellTests.swift */, E0000000000000000000000E /* AccountsTests.swift */, E00000000000000000000010 /* RecordingTests.swift */, E00000000000000000000012 /* RecurrenceTests.swift */);
+			children = (E00000000000000000000002 /* AppShellTests.swift */, E0000000000000000000000E /* AccountsTests.swift */, E00000000000000000000010 /* RecordingTests.swift */, E00000000000000000000012 /* RecurrenceTests.swift */, E00000000000000000000032 /* SavingsTests.swift */);
 			path = CuenoraUITests;
 			sourceTree = "<group>";
 		};
@@ -276,6 +281,7 @@
 				F00000000000000000000017 /* Recording.swift in Sources */,
 				F00000000000000000000019 /* TransactionHistory.swift in Sources */,
 				F0000000000000000000001B /* Recurrence.swift in Sources */,
+				F00000000000000000000031 /* Savings.swift in Sources */,
 				F0000000000000000000001D /* RecurrenceEditor.swift in Sources */,
 				F00000000000000000000013 /* FirstAccount.swift in Sources */,
 				F00000000000000000000003 /* CuenoraTheme.swift in Sources */,
@@ -291,7 +297,7 @@
 		E00000000000000000000006 /* UI test sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
-			files = (E00000000000000000000001 /* AppShellTests.swift in Sources */, E0000000000000000000000D /* AccountsTests.swift in Sources */, E0000000000000000000000F /* RecordingTests.swift in Sources */, E00000000000000000000011 /* RecurrenceTests.swift in Sources */);
+			files = (E00000000000000000000001 /* AppShellTests.swift in Sources */, E0000000000000000000000D /* AccountsTests.swift in Sources */, E0000000000000000000000F /* RecordingTests.swift in Sources */, E00000000000000000000011 /* RecurrenceTests.swift in Sources */, E00000000000000000000031 /* SavingsTests.swift in Sources */);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */

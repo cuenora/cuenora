@@ -45,6 +45,22 @@ final class AccountsTests: XCTestCase {
         XCTAssertEqual(fixture.browseRequests.count, 2, "Back must not reload the list")
     }
 
+    func testSavingsOverviewIsASeparateViewOfPostedSavingsAccounts() throws {
+        let fixture = try AuthFixture(accountMode: .browsing)
+        let app = try openAccounts(fixture)
+        XCTAssertTrue(row(savings, in: app).waitForExistence(timeout: 8))
+
+        let overview = app.buttons["savings.overview"]
+        guard overview.waitForExistence(timeout: 5) else { return XCTFail("Missing Savings overview") }
+        overview.tap()
+
+        let savingsRow = app.buttons["savings.row.\(savings)"]
+        XCTAssertTrue(savingsRow.waitForExistence(timeout: 8))
+        XCTAssertFalse(app.buttons["savings.row.\(everyday)"].exists)
+        savingsRow.tap()
+        XCTAssertTrue(app.staticTexts["savings.postedBalance"].waitForExistence(timeout: 8))
+    }
+
     func testUnavailableReadIsNotEmptyAndCanBeRetried() throws {
         let fixture = try AuthFixture(accountMode: .browsingRecovery)
         let app = try openAccounts(fixture)

@@ -358,6 +358,13 @@ final class AuthFixture {
     var historyRequests: [String] { queue.sync { historyPaths } }
     private var recorded: [(key: String, body: Data)] = []
     private let uncertainTransaction: Bool
+    private let savingsEnabled: Bool
+    private var savingsPaths: [String] = []
+    private var savingsConfigurations: [(path: String, body: Data, key: String)] = []
+    private var savingsVersions: [String: [[String: Any]]] = [:]
+    private var interestRecorded = false
+    var savingsRequests: [String] { queue.sync { savingsPaths } }
+    var savingsWrites: [(path: String, body: Data, key: String)] { queue.sync { savingsConfigurations } }
     private var verified: Bool
     private var zone: String?
     private var listingPaths: [String] = []
@@ -377,7 +384,8 @@ final class AuthFixture {
     func acceptBrowserVerification() { queue.sync { verified = true } }
 
     init(accountMode: AccountMode = .existing, uncertainTransaction: Bool = false,
-         recurrenceEnabled: Bool = false, uncertainRecurrence: Bool = false, pagedRecurrence: Bool = false) throws {
+         savingsEnabled: Bool = false, recurrenceEnabled: Bool = false, uncertainRecurrence: Bool = false, pagedRecurrence: Bool = false) throws {
+        self.savingsEnabled = savingsEnabled
         self.recurrenceEnabled = recurrenceEnabled
         self.uncertainRecurrence = uncertainRecurrence
         self.pagedRecurrence = pagedRecurrence
@@ -502,6 +510,9 @@ final class AuthFixture {
                 "account_type": "savings", "currency": "SEK", "status": "active", "balance": "0.00",
             ]] : [])
             reply = ("200 OK", Self.json(["accounts": accounts, "next_cursor": NSNull()]))
+        case let route? where route.hasPrefix("/v1/accounts/00000000-0000-4000-8000-000000000012/savings-")
+            && savingsEnabled && verified && value("Authorization") == "Bearer fixture-access":
+            reply = savingsReply(method: String(method ?? ""), path: String(route), key: value("Idempotency-Key") ?? "", body: body)
         case let route? where route.hasPrefix("/v1/recurring-") && recurrenceEnabled
             && verified && value("Authorization") == "Bearer fixture-access":
             reply = recurrenceReply(method: String(method ?? ""), path: String(route), key: value("Idempotency-Key") ?? "", body: body)
@@ -528,6 +539,9 @@ final class AuthFixture {
                 } else if uncertainTransaction && (key != recorded[0].key || body != recorded[0].body) {
                     reply = ("409 Conflict", "{}")
                 } else {
+                    if savingsEnabled && fields["kind"] as? String == "interest_income" {
+                        interestRecorded = fields["account_id"] as? String == "00000000-0000-4000-8000-000000000011"
+                    }
                     var result = fields.merging([
                         "id": "00000000-0000-4000-8000-000000000031", "state": "posted",
                     ]) { _, fixtureValue in fixtureValue }
@@ -699,6 +713,48 @@ final class AuthFixture {
         ]))
     }
 
+    private func savingsReply(method: String, path: String, key: String, body: Data) -> (String, String) {
+        savingsPaths.append("\(method) \(path)")
+        let route = path.split(separator: "?").first.map(String.init) ?? path
+        if route.hasSuffix("/savings-forecast"), method == "GET" {
+            let query = URLComponents(string: path)?.queryItems ?? []
+            guard let start = query.first(where: { $0.name == "start_on" })?.value,
+                  let end = query.first(where: { $0.name == "end_on" })?.value else {
+                return ("400 Bad Request", "{}")
+            }
+            return ("200 OK", Self.json([
+                "currency": "USD", "account_id": "00000000-0000-4000-8000-000000000012",
+                "start_on": start, "end_on": end, "balance_as_of": start, "posted_balance": "101.07",
+                "balance_assumption": "constant_posted_snapshot", "includes_prior_accrual": false,
+                "partial_first_period": false,
+                "terms": [
+                    "effective_on": "2025-01-01", "payout_frequency": "daily", "capitalize": false,
+                    "rate_basis": "nominal_annual", "day_count": "actual_calendar_year",
+                    "balance_timing": "daily_close", "rounding": "period_end_half_even",
+                ],
+                "rate_segments": [[
+                    "start_on": start, "end_on": end, "effective_on": "2025-01-01",
+                    "nominal_annual_percent": "3.25", "days_in_year": 365,
+                ]],
+                "periods": [[
+                    "start_on": start, "end_on": end, "projected_payout": "922337203685477580.07",
+                    "exact_accrual_minor_units": ["numerator": "92233720368547758007", "denominator": "1"],
+                ]],
+            ]))
+        }
+        let versions = savingsVersions[route] ?? []
+        if method == "GET" {
+            return ("200 OK", Self.json(["versions": versions, "next_cursor": NSNull()]))
+        }
+        guard method == "POST", let fields = (try? JSONSerialization.jsonObject(with: body)) as? [String: Any] else {
+            return ("400 Bad Request", "{}")
+        }
+        savingsConfigurations.append((path, body, key))
+        let version = fields.merging(["id": "00000000-0000-4000-8000-000000000052"]) { _, id in id }
+        savingsVersions[route] = versions + [version]
+        return ("201 Created", Self.json(version))
+    }
+
     private func browseReply(hasCursor: Bool) -> (String, String) {
         if accountMode == .needsVerification || accountMode == .ambiguous {
             return ("200 OK", Self.json(["accounts": savedAccount.map { [$0] } ?? [], "next_cursor": NSNull()]))
@@ -708,7 +764,7 @@ final class AuthFixture {
         }
         let daily = [
             "id": "00000000-0000-4000-8000-000000000011", "name": "Everyday",
-            "account_type": "normal", "currency": "SEK", "status": "active", "balance": "-12.34",
+            "account_type": "normal", "currency": "SEK", "status": "active", "balance": interestRecorded ? "-8.09" : "-12.34",
         ]
         let savings = [
             "id": "00000000-0000-4000-8000-000000000012", "name": "Rainy day",
