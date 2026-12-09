@@ -208,15 +208,20 @@ app-hosted Keychain tests. Always use a new disposable simulator.
 Authentication and onboarding tests use a loopback-only fixture with synthetic
 credentials and the real simulator Keychain; the endpoint override is compiled
 only in Debug simulator builds.
-Use `-only-testing:CuenoraUITests` for UI tests or
+The full command below runs both native test targets. Use
+`-only-testing:CuenoraUITests` for UI tests or
 `-only-testing:CuenoraSessionTests` for Keychain tests.
+
+The authentication UI suite checks that a rejected refresh returns to sign-in
+and that relaunching does not retry the discarded session.
 
 ### App-hosted Keychain tests
 
-P10.07 adds `CuenoraSessionTests` to the existing scheme. These six Swift XCTest
-cases call the shared public SessionStore API, including pair replacement/clear,
-fresh instances, namespaces, concurrent writers, corruption, rejected input and
-native device-only/non-sync attributes. They make no backend requests.
+`CuenoraSessionTests` calls the shared public SessionStore API to cover pair
+replacement and clear, namespace isolation, concurrent writers, rejected input,
+and device-only/non-sync attributes. Tests also verify that corruption returns a
+redacted error and that clearing a corrupt entry allows a fresh write without
+affecting another namespace. These tests make no backend requests.
 
 With the documented Java/SDK environment, from `mobile/`, create a disposable
 simulator for the installed runtime and keep build/results outside the worktree:
@@ -229,7 +234,8 @@ device=$(xcrun simctl create CuenoraSessionTests \
 trap 'xcrun simctl shutdown "$device" >/dev/null 2>&1 || true; xcrun simctl delete "$device"' EXIT
 xcodebuild -project iosApp/Cuenora.xcodeproj -scheme Cuenora \
   -configuration Debug -destination "platform=iOS Simulator,id=$device" \
-  -derivedDataPath "$scratch/DerivedData" -resultBundlePath "$scratch/KeychainTests.xcresult" \
+  -parallel-testing-enabled NO \
+  -derivedDataPath "$scratch/DerivedData" -resultBundlePath "$scratch/NativeTests.xcresult" \
   CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- CODE_SIGNING_ALLOWED=YES \
   CODE_SIGNING_REQUIRED=NO DEVELOPMENT_TEAM= test
 ```
