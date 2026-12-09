@@ -110,3 +110,5 @@ record rather than erasing its rationale. Roadmap tasks remain in the
 - [ADR-065: Reviewed iOS income and expense recording](065-ios-income-expense-recording.md) — native presentation and session-owned device-only write recovery.
 
 - [ADR-067: iOS recurrence and recovery](067-ios-recurrence-and-recovery.md) — one owner-bound shared recurrence session with device-only retry storage.
+
+- [ADR-068: iOS savings and recovery](068-ios-savings-and-recovery.md) — shared savings rules with device-only recovery for reviewed writes.

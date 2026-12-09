@@ -24,6 +24,7 @@ final class AccountsModel: ObservableObject {
 
 struct AccountsScreen: View {
     @ObservedObject var model: AccountsModel
+    let savings: SavingsModel
     let firstAccount: (() -> Void)?
     let record: (RecordingRoute) -> Void
     @Environment(\.colorScheme) private var colorScheme
@@ -66,11 +67,19 @@ struct AccountsScreen: View {
             .listRowBackground(theme.canvas)
             .listRowSeparator(.hidden)
 
+            NavigationLink {
+                SavingsOverview(accounts: model, model: savings)
+            } label: {
+                Label("Savings", systemImage: "banknote")
+            }
+            .accessibilityIdentifier("savings.overview")
+            .listRowBackground(theme.canvas)
+
             ForEach(currencyOrder(rows), id: \.self) { currency in
                 Section {
                     ForEach(rows.filter { $0.currency == currency }, id: \.id) { row in
                         NavigationLink {
-                            AccountDetail(model: model, id: row.id, record: record)
+                            AccountDetail(model: model, savings: savings, id: row.id, record: record)
                         } label: {
                             AccountListRow(row: row)
                         }
@@ -183,6 +192,7 @@ private struct AccountListRow: View {
 
 private struct AccountDetail: View {
     @ObservedObject var model: AccountsModel
+    let savings: SavingsModel
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.locale) private var locale
     let id: String
@@ -213,6 +223,14 @@ private struct AccountDetail: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("accounts.detailBalance")
                     }
+                    if row.isSavings {
+                        NavigationLink {
+                            SavingsDetail(accounts: model, model: savings, row: row)
+                        } label: {
+                            Label("Savings and interest", systemImage: "banknote")
+                        }
+                        .accessibilityIdentifier("savings.accountDetail")
+                    }
                     if !row.isArchived { RecordingActions(account: row, open: record) }
                 } else if model.presentation?.isBusy == true {
                     ProgressView("Loading account…")
@@ -230,7 +248,7 @@ private struct AccountDetail: View {
     }
 }
 
-private extension IosAccountRow {
+extension IosAccountRow {
     var typeLabel: String { isSavings ? String(localized: "Savings account") : String(localized: "Normal account") }
     var statusLabel: String { isArchived ? String(localized: "Archived") : String(localized: "Active") }
 

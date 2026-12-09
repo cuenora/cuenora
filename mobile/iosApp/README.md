@@ -130,6 +130,24 @@ payment does not belong to an account.
 See the [recurrence lifecycle](../../docs/product/recurrence-lifecycle.md) for
 the distinction between a rule, an occurrence, and a recorded expense.
 
+## Manage savings and record credited interest
+
+From Home or Accounts, open **Savings** for the recorded savings subset, grouped by
+currency. Open a savings account to view its recorded balance and history.
+
+- Add an effective-dated terms version or an independent nominal annual rate
+  version. Review each before saving; neither changes posted money.
+- Enter explicit forecast dates to request an estimate. Review its assumptions
+  and payouts separately from the recorded balance.
+- Choose **Record credited interest** for a real bank credit. Select the account
+  actually credited, then review the amount and business date before confirming.
+  A payment into a different account does not also credit savings.
+- If the result is uncertain, reopen Savings to review and retry the original
+  request. The device-only Keychain record is not an automatic retry queue.
+
+See the [savings policy](../../docs/product/savings.md) for calculation and
+accounting rules.
+
 ## Build without signing
 
 First configure Java and the Android SDK as described in the
@@ -168,7 +186,7 @@ project, not a competing host.
 ## Simulator tests
 
 The shared scheme covers navigation, authentication, onboarding, and account
-browsing, recording, transaction history, and recurrence in UI tests, plus the
+browsing, recording, transaction history, recurrence, and savings in UI tests, plus the
 app-hosted Keychain tests. Always use a new disposable simulator.
 Authentication and onboarding tests use a loopback-only fixture with synthetic
 credentials and the real simulator Keychain; the endpoint override is compiled

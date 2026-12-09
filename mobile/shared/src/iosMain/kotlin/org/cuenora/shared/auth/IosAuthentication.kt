@@ -25,6 +25,9 @@ import org.cuenora.shared.recording.IosPendingTransactionStore
 import org.cuenora.shared.recording.IosRecording
 import org.cuenora.shared.recording.authenticatedRecordingSession
 import org.cuenora.shared.repository.IdempotencyKey
+import org.cuenora.shared.savings.IosSavings
+import org.cuenora.shared.savings.IosSavingsJournal
+import org.cuenora.shared.savings.authenticatedSavingsSession
 import org.cuenora.shared.session.KeychainSessionStore
 import platform.Foundation.NSUUID
 
@@ -37,6 +40,7 @@ class IosAuthPresentation(
     val recording: IosRecording?,
     val history: IosHistory?,
     val recurrence: IosRecurrence?,
+    val savings: IosSavings?,
 )
 
 /** One instance per app process; called and observed on the main thread. */
@@ -55,6 +59,7 @@ class IosAuthentication(baseUrl: String) {
     private var recording: IosRecording? = null
     private var history: IosHistory? = null
     private var recurrence: IosRecurrence? = null
+    private var savings: IosSavings? = null
 
     fun observe(observer: (IosAuthPresentation) -> Unit) {
         observation?.cancel()
@@ -85,12 +90,19 @@ class IosAuthentication(baseUrl: String) {
                         ),
                         scope, browser::refreshAfterPosting, timeline::refreshAfterPosting,
                     )
+                    savings = IosSavings(
+                        authenticatedSavingsSession(
+                            session, api, IosSavingsJournal(recordingOrigin), recordingOrigin,
+                            { IdempotencyKey(NSUUID().UUIDString.lowercase()) }, ::iosBusinessToday,
+                        ),
+                        scope, browser::refreshAfterPosting, timeline::refreshAfterPosting,
+                    )
                     onboarding = IosOnboarding(writer, scope) {
                         browser.invalidate()
                         timeline.invalidateAccounts()
                     }
                 }
-                IosAuthPresentation(state, busy, onboarding, accounts, recording, history, recurrence)
+                IosAuthPresentation(state, busy, onboarding, accounts, recording, history, recurrence, savings)
             }.collect(observer)
         }
     }
@@ -117,6 +129,8 @@ class IosAuthentication(baseUrl: String) {
         recording?.retire()
         recurrence?.retire()
         recurrence = null
+        savings?.retire()
+        savings = null
         history?.retire()
         history = null
         recording = null

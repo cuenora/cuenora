@@ -10,6 +10,7 @@ final class Authentication: ObservableObject {
     @Published private(set) var recording: RecordingModel?
     @Published private(set) var history: TransactionHistoryModel?
     @Published private(set) var recurrence: RecurrenceModel?
+    @Published private(set) var savings: SavingsModel?
     private(set) var formWasVisible = false
     private let native: IosAuthentication
 
@@ -63,6 +64,15 @@ final class Authentication: ObservableObject {
             } else {
                 self.recurrence?.clear()
                 self.recurrence = nil
+            }
+            if let savings = value.savings {
+                if self.savings?.native !== savings {
+                    self.savings?.clear()
+                    self.savings = SavingsModel(savings)
+                }
+            } else {
+                self.savings?.clear()
+                self.savings = nil
             }
             self.presentation = value
         }
@@ -120,13 +130,15 @@ struct AuthenticationGate: View {
                               let accounts = authentication.accounts,
                               let recording = authentication.recording,
                               let history = authentication.history,
-                              let recurrence = authentication.recurrence {
+                              let recurrence = authentication.recurrence,
+                              let savings = authentication.savings {
                         SignedInFirstAccount(
                             model: firstAccount,
                             accounts: accounts,
                             recording: recording,
                             history: history,
                             recurrence: recurrence,
+                            savings: savings,
                             signOut: authentication.signOut,
                             renewing: phase == .renewing
                         )
