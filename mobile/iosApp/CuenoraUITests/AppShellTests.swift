@@ -147,6 +147,35 @@ final class AuthenticationTests: XCTestCase {
         XCTAssertFalse(signedOut.tabBars.firstMatch.exists)
         XCTAssertEqual(fixture.requests, ["login", "refresh", "logout"])
     }
+
+    func testRejectedRestorationReturnsToSignInWithoutReplayingOnNextLaunch() throws {
+        let fixture = try AuthFixture()
+        let app = fixture.launch()
+        guard app.textFields["auth.email"].waitForExistence(timeout: 8) else {
+            return XCTFail("Missing sign-in form")
+        }
+        AuthFixture.submit(app, password: "A-synthetic-password-0123")
+        guard app.staticTexts["destination.home"].waitForExistence(timeout: 8) else {
+            return XCTFail("Missing authenticated home")
+        }
+        app.terminate()
+
+        fixture.rejectRefresh()
+        let expired = fixture.launch()
+        let notice = expired.staticTexts["auth.notice"]
+        XCTAssertTrue(notice.waitForExistence(timeout: 8))
+        XCTAssertEqual(notice.label, "Your session expired. Sign in again.")
+        XCTAssertTrue(expired.textFields["auth.email"].exists)
+        XCTAssertFalse(expired.tabBars.firstMatch.exists)
+        XCTAssertEqual(fixture.requests, ["login", "refresh"])
+        expired.terminate()
+
+        let signedOut = fixture.launch()
+        XCTAssertTrue(signedOut.textFields["auth.email"].waitForExistence(timeout: 8))
+        XCTAssertFalse(signedOut.tabBars.firstMatch.exists)
+        XCTAssertFalse(signedOut.staticTexts["auth.notice"].exists)
+        XCTAssertEqual(fixture.requests, ["login", "refresh"])
+    }
 }
 
 final class FirstAccountTests: XCTestCase {
@@ -388,6 +417,7 @@ final class AuthFixture {
     private let queue = DispatchQueue(label: "org.cuenora.ios.tests.auth-fixture")
     private let listener: NWListener
     private var seen: [String] = []
+    private var refreshRejected = false
     private var writes: [(key: String, body: Data)] = []
     private let accountMode: AccountMode
     private var recurrencePaths: [String] = []
@@ -428,6 +458,7 @@ final class AuthFixture {
     func failFirstReadAfterConfirmation() { queue.sync { failReadAfterConfirm = true } }
 
     var requests: [String] { queue.sync { seen } }
+    func rejectRefresh() { queue.sync { refreshRejected = true } }
     var transactionWrites: [(key: String, body: Data)] { queue.sync { recorded } }
     var accountWrites: [(key: String, body: Data)] { queue.sync { writes } }
     var confirmedZone: String? { queue.sync { zone } }
@@ -643,7 +674,7 @@ final class AuthFixture {
                 : ("401 Unauthorized", "{}")
         case "/v1/auth/refresh" where payload?["refresh_token"] == "fixture-first":
             seen.append("refresh")
-            reply = ("200 OK", Self.grant(refresh: "fixture-rotated"))
+            reply = refreshRejected ? ("401 Unauthorized", "{}") : ("200 OK", Self.grant(refresh: "fixture-rotated"))
         case "/v1/auth/logout" where payload?["refresh_token"]
             == (seen.contains("refresh") ? "fixture-rotated" : "fixture-first"):
             seen.append("logout")

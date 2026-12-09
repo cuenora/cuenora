@@ -81,10 +81,7 @@ final class KeychainSessionStoreTests: XCTestCase {
 
     func testCorruptNativeRecordThrowsRedactedTypedError() async throws {
         let (store, namespace) = try makeStore()
-        var item = selector(namespace)
-        item[kSecValueData as String] = Data("{}".utf8)
-        item[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
-        XCTAssertEqual(SecItemAdd(item as CFDictionary, nil), errSecSuccess)
+        try insertCorruptRecord(namespace)
         do {
             _ = try await store.read()
             XCTFail("Corrupt records must not become absence or credentials")
@@ -93,6 +90,26 @@ final class KeychainSessionStoreTests: XCTestCase {
             XCTAssertEqual(failure.reason, .corrupt)
             XCTAssertFalse(error.localizedDescription.contains("{}"))
         }
+    }
+
+    func testClearingCorruptRecordAllowsReplacementWithoutClearingAnotherNamespace() async throws {
+        let (store, namespace) = try makeStore()
+        let (other, _) = try makeStore()
+        try insertCorruptRecord(namespace)
+        try await other.replace(credentials: credentials("other"))
+
+        try await store.clear()
+        let fresh = try KeychainSessionStore(namespace: namespace)
+        let cleared = try await fresh.read()
+        XCTAssertNil(cleared)
+        let retained = try await requirePair(other)
+        XCTAssertEqual(retained.accessToken, "access-other")
+        XCTAssertEqual(retained.refreshToken, "refresh-other")
+
+        try await fresh.replace(credentials: credentials("recovered"))
+        let recovered = try await requirePair(store)
+        XCTAssertEqual(recovered.accessToken, "access-recovered")
+        XCTAssertEqual(recovered.refreshToken, "refresh-recovered")
     }
 
     func testRejectedCredentialInputPreservesPriorRecord() async throws {
@@ -118,6 +135,15 @@ final class KeychainSessionStoreTests: XCTestCase {
 
     private func credentials(_ generation: String) throws -> SessionCredentials {
         try SessionCredentials(accessToken: "access-\(generation)", refreshToken: "refresh-\(generation)")
+    }
+
+    private func insertCorruptRecord(_ namespace: String) throws {
+        var item = selector(namespace)
+        item[kSecValueData as String] = Data("{}".utf8)
+        item[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+        let status = SecItemAdd(item as CFDictionary, nil)
+        XCTAssertEqual(status, errSecSuccess)
+        if status != errSecSuccess { throw NSError(domain: NSOSStatusErrorDomain, code: Int(status)) }
     }
 
     private func selector(_ namespace: String) -> [String: Any] {
