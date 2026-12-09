@@ -19,6 +19,7 @@ struct SignedInFirstAccount: View {
     let history: TransactionHistoryModel
     let recurrence: RecurrenceModel
     let savings: SavingsModel
+    let dashboard: DashboardModel
     @State private var enteredShell = false
     let signOut: () -> Void
     let renewing: Bool
@@ -31,6 +32,7 @@ struct SignedInFirstAccount: View {
                 history: history,
                 recurrence: recurrence,
                 savings: savings,
+                dashboard: dashboard,
                 signOut: signOut,
                 renewing: renewing,
                 firstAccount: model.presentation?.stage == .empty ? { enteredShell = false } : nil

@@ -335,6 +335,56 @@ final class TransactionHistoryTests: XCTestCase {
 }
 
 final class AuthFixture {
+    private func dashboardReport(_ path: String) -> (String, String) {
+        let url = URLComponents(string: path)
+        func query(_ name: String) -> String? { url?.queryItems?.first { $0.name == name }?.value }
+        let currencies = ["SEK", "EUR", "USD"]
+        if url?.path == "/v1/reports/account-planning" {
+            return ("200 OK", Self.json([
+                "as_of": "2026-12-09T12:00:00Z", "through": query("through") ?? "2026-12-31", "complete": false,
+                "accounts": [
+                    ["account_id": "00000000-0000-4000-8000-000000000021", "name": "Everyday",
+                     "account_type": "normal", "status": "active", "currency": "SEK", "current_balance": "20.00",
+                     "pending_total": "25.00", "projected_total": "3.00", "planning_difference": "-8.00", "complete": true],
+                    ["account_id": "00000000-0000-4000-8000-000000000022", "name": "Holiday",
+                     "account_type": "savings", "status": "archived", "currency": "EUR", "current_balance": "9.00",
+                     "pending_total": "2.00", "projected_total": "0.00", "planning_difference": NSNull(), "complete": false],
+                ],
+                "unassigned": currencies.map { ["currency": $0, "pending_total": "0.00", "projected_total": "0.00", "complete": true] },
+            ]))
+        }
+        guard let from = query("date_from"), let to = query("date_to") else { return ("400 Bad Request", "{}") }
+        let rows: [[String: Any]] = currencies.map { currency in
+            let flows = ["income": currency == "SEK" ? "23.00" : "0.00",
+                         "expenses": currency == "SEK" ? "4.00" : "0.00",
+                         "net_flow": currency == "SEK" ? "19.00" : "0.00"]
+            switch url?.path {
+            case "/v1/reports/monthly-flows":
+                return ["currency": currency, "months": [flows.merging([
+                    "month": String(from.prefix(7)), "date_from": from, "date_to": to,
+                ]) { first, _ in first }]]
+            case "/v1/reports/expense-distribution":
+                let categories: [[String: Any]] = (1...8).map { index in
+                    let named = index < 8
+                    return [
+                        "category_id": named ? String(format: "00000000-0000-4000-8000-%012d", index) as Any : NSNull(),
+                        "code": named ? "category-\(index)" as Any : NSNull(),
+                        "name": named ? "Category \(index)" as Any : NSNull(),
+                        "expenses": index == 8 ? flows["expenses"]! : "0.00",
+                        "percentage": currency == "SEK" ? (named ? "0.00" : "100.00") as Any : NSNull(),
+                    ]
+                }
+                return ["currency": currency, "expenses": flows["expenses"]!, "categories": categories]
+            case "/v1/reports/flows":
+                return ["currency": currency, "income": flows["income"]!, "expenses": flows["expenses"]!, "net_flow": flows["net_flow"]!]
+            default:
+                return [:]
+            }
+        }
+        guard rows.allSatisfy({ !$0.isEmpty }) else { return ("404 Not Found", "{}") }
+        return ("200 OK", Self.json(["date_from": from, "date_to": to, "currencies": rows]))
+    }
+
     private let queue = DispatchQueue(label: "org.cuenora.ios.tests.auth-fixture")
     private let listener: NWListener
     private var seen: [String] = []
@@ -470,6 +520,9 @@ final class AuthFixture {
         let payload = (try? JSONSerialization.jsonObject(with: body)) as? [String: String]
         let reply: (String, String)
         switch path {
+        case let report? where method == "GET" && report.hasPrefix("/v1/reports/")
+            && value("Authorization") == "Bearer fixture-access":
+            reply = dashboardReport(String(report))
         case "/v1/me" where recurrenceAccessDenied:
             reply = ("403 Forbidden", "{}")
         case "/v1/me" where accountAccessRevoked:
@@ -791,4 +844,47 @@ final class AuthFixture {
     }
 
     private enum FixtureError: Error { case listenerNotReady }
+}
+
+final class DashboardTests: XCTestCase {
+    func testHomeSeparatesPostedBalancesAndPlanningByCurrency() throws {
+        let fixture = try AuthFixture()
+        let app = fixture.launch(arguments: ["-AppleLocale", "en_US"])
+        XCTAssertTrue(app.textFields["auth.email"].waitForExistence(timeout: 8))
+        AuthFixture.submit(app, password: "A-synthetic-password-0123")
+        XCTAssertTrue(app.staticTexts["Total posted: SEK 20.00"].waitForExistence(timeout: 8))
+        XCTAssertTrue(reveal("Posted balance: SEK 20.00", in: app))
+        XCTAssertTrue(reveal("Pending payments: SEK 25.00", in: app))
+        XCTAssertTrue(reveal("Funding difference (estimate): SEK -8.00", in: app))
+        XCTAssertTrue(reveal("Posted balance: EUR 9.00", in: app))
+        XCTAssertTrue(reveal("Known pending payments (incomplete): EUR 2.00", in: app))
+        XCTAssertTrue(reveal("Known projected payments (incomplete): EUR 0.00", in: app))
+        XCTAssertTrue(reveal("Funding difference unavailable", in: app))
+        XCTAssertFalse(app.staticTexts["Funding difference (estimate): EUR 9.00"].exists)
+    }
+
+    func testInsightsLoadsCurrencySeparatedRealizedFlows() throws {
+        let fixture = try AuthFixture()
+        let app = fixture.launch(arguments: ["-AppleLocale", "en_US"])
+        XCTAssertTrue(app.textFields["auth.email"].waitForExistence(timeout: 8))
+        AuthFixture.submit(app, password: "A-synthetic-password-0123")
+        let tab = app.tabBars.firstMatch.buttons["Insights"]
+        XCTAssertTrue(tab.waitForExistence(timeout: 8))
+        tab.tap()
+        XCTAssertTrue(app.staticTexts["Realized income: SEK 23.00"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.staticTexts["Net flow: SEK 19.00"].exists)
+        app.buttons["EUR"].tap()
+        XCTAssertTrue(app.staticTexts["Realized income: EUR 0.00"].exists)
+        XCTAssertFalse(app.staticTexts["Realized income: SEK 23.00"].exists)
+    }
+
+    private func reveal(_ label: String, in app: XCUIApplication) -> Bool {
+        let text = app.staticTexts[label]
+        for _ in 0..<4 {
+            if text.exists { return true }
+            app.swipeUp()
+        }
+        return text.exists
+    }
+
 }
