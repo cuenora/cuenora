@@ -1,0 +1,36 @@
+name: Bug report
+description: Report a problem with existing Cuenora behavior.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use the [security policy](https://github.com/cuenora/cuenora/blob/main/SECURITY.md) for suspected vulnerabilities. Do not share credentials, personal information, or real financial records. Use synthetic data in examples and screenshots.
+  - type: textarea
+    id: current-behavior
+    attributes:
+      label: What happened?
+      description: Describe the behavior you observed.
+    validations:
+      required: true
+  - type: textarea
+    id: expected-behavior
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Share the smallest reproducible example, if known.
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Include the affected component, version or commit, operating system, and relevant toolchain versions.
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Sanitized diagnostics
+      description: Remove secrets and personal or financial information before sharing logs or screenshots.
