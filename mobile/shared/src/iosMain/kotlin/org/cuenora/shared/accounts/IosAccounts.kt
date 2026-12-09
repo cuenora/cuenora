@@ -16,7 +16,8 @@ import org.cuenora.shared.repository.writeMoney
 
 /** Read-only projection. The owner and cursor remain in the authenticated Kotlin layer. */
 class IosAccountRow internal constructor(item: AccountWithBalance) {
-    val id = wireId(item.account.id)
+    internal val account = item.account
+    val id = wireId(account.id)
     val name = item.account.name.value
     val currency = item.account.currency.name
     val balance = writeMoney(item.balance).jsonPrimitive.content
