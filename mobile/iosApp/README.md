@@ -148,6 +148,23 @@ currency. Open a savings account to view its recorded balance and history.
 See the [savings policy](../../docs/product/savings.md) for calculation and
 accounting rules.
 
+## Dashboard and statistics
+
+**Home** groups posted balances by currency, including balances retained in
+archived accounts. Savings are already included in those totals. Payment
+planning shows each account’s pending and projected payments through the
+selected civil date, including overdue items. The **funding difference** is
+an estimate, not a balance or permission to spend. Unassigned commitments do
+not reduce any account’s estimate, and incomplete coverage never displays
+a funding difference for the affected account.
+
+**Insights** groups realized income, spending, net flow, monthly flows and
+category spending by currency. Choose an inclusive reporting period separately
+from Home’s planning cutoff. The report starts with the current month in the
+confirmed profile time zone. The component reports are separate reads rather
+than an atomic snapshot. Refresh either surface to fetch current figures;
+sign-out discards both.
+
 ## Build without signing
 
 First configure Java and the Android SDK as described in the
@@ -186,7 +203,7 @@ project, not a competing host.
 ## Simulator tests
 
 The shared scheme covers navigation, authentication, onboarding, and account
-browsing, recording, transaction history, recurrence, and savings in UI tests, plus the
+browsing, recording, transaction history, recurrence, savings, and the dashboard in UI tests, plus the
 app-hosted Keychain tests. Always use a new disposable simulator.
 Authentication and onboarding tests use a loopback-only fixture with synthetic
 credentials and the real simulator Keychain; the endpoint override is compiled

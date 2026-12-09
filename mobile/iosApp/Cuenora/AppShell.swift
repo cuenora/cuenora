@@ -8,6 +8,7 @@ struct AppShell: View {
     let history: TransactionHistoryModel
     let recurrence: RecurrenceModel
     let savings: SavingsModel
+    let dashboard: DashboardModel
     @State private var recordingRoute: RecordingRoute?
     let signOut: () -> Void
     let renewing: Bool
@@ -63,16 +64,20 @@ struct AppShell: View {
             AccountsScreen(model: accounts, savings: savings, firstAccount: firstAccount, record: openRecording)
         } else if destination == .transactions {
             TransactionHistoryScreen(model: history, record: openRecording)
-        } else {
-            DestinationScreen(
-                destination: destination,
-                firstAccount: destination == .home ? firstAccount : nil,
-                record: destination == .home ? openRecording : nil,
-                recurrence: destination == .home ? recurrence : nil,
-                savings: destination == .home ? SavingsOverview(accounts: accounts, model: savings) : nil
-            )
-                .navigationTitle("Cuenora")
+        } else if destination == .insights {
+            InsightsDashboard(model: dashboard)
+                .navigationTitle("Insights")
                 .navigationBarTitleDisplayMode(.inline)
+        } else {
+            HomeScreen(
+                firstAccount: firstAccount,
+                record: openRecording,
+                recurrence: recurrence,
+                savings: SavingsOverview(accounts: accounts, model: savings),
+                dashboard: dashboard
+            )
+            .navigationTitle("Cuenora")
+            .navigationBarTitleDisplayMode(.inline)
         }
     }
 
@@ -124,65 +129,52 @@ private enum Destination: String, CaseIterable, Identifiable {
         case .insights: "chart.bar"
         }
     }
-
-    var summary: LocalizedStringKey {
-        switch self {
-        case .home: "Your recorded balances will appear here."
-        case .accounts: "Your accounts and their balances will appear here."
-        case .transactions: "Your recorded activity will appear here."
-        case .insights: "Your income and spending reports will appear here."
-        }
-    }
 }
 
-private struct DestinationScreen: View {
+private struct HomeScreen: View {
     @Environment(\.colorScheme) private var colorScheme
-    let destination: Destination
     let firstAccount: (() -> Void)?
-    let record: ((RecordingRoute) -> Void)?
-    let recurrence: RecurrenceModel?
-    let savings: SavingsOverview?
+    let record: (RecordingRoute) -> Void
+    let recurrence: RecurrenceModel
+    let savings: SavingsOverview
+    let dashboard: DashboardModel
 
     var body: some View {
         let theme = CuenoraTheme(colorScheme)
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                Text(destination.title)
+                Text("Home")
                     .font(CuenoraType.heading)
                     .foregroundStyle(theme.text)
                     .accessibilityAddTraits(.isHeader)
-                    .accessibilityIdentifier("destination.\(destination.id)")
+                    .accessibilityIdentifier("destination.home")
 
-                if let recurrence {
-                    NavigationLink {
-                        RecurrenceScreen(model: recurrence)
-                    } label: {
-                        Label("Upcoming payments", systemImage: "calendar")
-                    }
-                    .buttonStyle(.bordered)
-                    .accessibilityIdentifier("recurrence.open")
+                NavigationLink {
+                    RecurrenceScreen(model: recurrence)
+                } label: {
+                    Label("Upcoming payments", systemImage: "calendar")
                 }
+                .buttonStyle(.bordered)
+                .accessibilityIdentifier("recurrence.open")
 
-                if let savings {
-                    NavigationLink {
-                        savings
-                    } label: {
-                        Label("Savings", systemImage: "banknote")
-                    }
-                    .buttonStyle(.bordered)
-                    .accessibilityIdentifier("savings.fromHome")
+                NavigationLink {
+                    savings
+                } label: {
+                    Label("Savings", systemImage: "banknote")
                 }
+                .buttonStyle(.bordered)
+                .accessibilityIdentifier("savings.fromHome")
 
-                if let record { RecordingActions(open: record) }
+                RecordingActions(open: record)
 
                 if let firstAccount {
                     CuenoraNotice(title: "No accounts yet", message: "Add an account when you’re ready.")
                     Button("Add account", action: firstAccount)
                         .buttonStyle(.bordered)
                         .accessibilityIdentifier("onboarding.resume")
-                } else {
-                    CuenoraNotice(title: record == nil ? "Not connected yet" : "Coming later", message: destination.summary)
                 }
+
+                HomeDashboard(model: dashboard)
             }
             .frame(maxWidth: 560, alignment: .leading)
             .padding(24)
