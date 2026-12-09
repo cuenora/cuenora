@@ -165,6 +165,26 @@ confirmed profile time zone. The component reports are separate reads rather
 than an atomic snapshot. Refresh either surface to fetch current figures;
 sign-out discards both.
 
+## Startup assets
+
+The system launch screen uses the `LaunchBackground` and `LaunchMark` assets
+declared in `Cuenora/Info.plist`. SwiftUI uses the same assets for a brief
+crossfade over the first view. The three blue curves sit on a transparent
+canvas, so there is no separate badge behind the mark. The transition does not
+gate session restoration or intercept interaction, and Reduce Motion skips the
+fade. Keep the system and SwiftUI assets in sync when changing the launch
+appearance.
+
+## App icon
+
+Open [AppIcon.icon](Cuenora/AppIcon.icon) in
+[Icon Composer](https://developer.apple.com/documentation/Xcode/creating-your-app-icon-using-icon-composer)
+to edit the iOS app icon. It uses separate system light/dark fills and a blue
+foreground layer from `IconArtwork/CuenoraMark.svg`. Keep `AppIcon` as the
+primary app icon in the Xcode target; Xcode also emits the legacy bitmap.
+Preview Default, Dark, and Mono after artwork edits. The app icon is separate
+from the launch-screen image.
+
 ## Build without signing
 
 First configure Java and the Android SDK as described in the
@@ -183,7 +203,9 @@ xcodebuild -project iosApp/Cuenora.xcodeproj -scheme Cuenora \
 
 For Xcode IDE builds, open `Cuenora.xcodeproj` with a valid Java environment;
 an already-running Xcode may not inherit shell changes. No development team or
-provisioning profile is checked in. Signed installation remains separate work.
+provisioning profile is checked in. For device signing, supply your own
+`DEVELOPMENT_TEAM` Xcode build-setting override without committing it; choose
+a bundle identifier and provisioning profile available to that team.
 
 ## Shared framework integration
 

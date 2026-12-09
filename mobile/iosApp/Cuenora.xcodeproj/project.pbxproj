@@ -1,51 +1,48 @@
 // !$*UTF8*$!
 {
 	archiveVersion = 1;
-	classes = {};
+	classes = {
+	};
 	objectVersion = 56;
 	objects = {
 
 /* Begin PBXBuildFile section */
-		C00000000000000000000001 /* CuenoraApp.swift in Sources */ = {
-			isa = PBXBuildFile;
-			fileRef = C00000000000000000000002 /* CuenoraApp.swift */;
-		};
-		D00000000000000000000001 /* KeychainSessionStoreTests.swift in Sources */ = {
-			isa = PBXBuildFile;
-			fileRef = D00000000000000000000002 /* KeychainSessionStoreTests.swift */;
-		};
-		E00000000000000000000001 /* AppShellTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000002; };
-		F00000000000000000000001 /* AppShell.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000002; };
-		F00000000000000000000003 /* CuenoraTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000004; };
-		F00000000000000000000005 /* Fonts in Resources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000006; };
-		F00000000000000000000007 /* Authentication.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000008; };
-		F00000000000000000000009 /* AuthenticationForm.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000010; };
-		F00000000000000000000011 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000012; };
-		F00000000000000000000013 /* FirstAccount.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000014; };
-		E0000000000000000000000D /* AccountsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0000000000000000000000E; };
-		E0000000000000000000000F /* RecordingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000010; };
-		E00000000000000000000011 /* RecurrenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000012; };
-		E00000000000000000000031 /* SavingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000032; };
-		F00000000000000000000015 /* Accounts.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000016; };
-		F00000000000000000000017 /* Recording.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000018; };
-		F00000000000000000000019 /* TransactionHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0000000000000000000001A; };
-		F0000000000000000000001B /* Recurrence.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0000000000000000000001C; };
-		F00000000000000000000031 /* Savings.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000032; };
-		F00000000000000000000033 /* Dashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000034; };
-		F0000000000000000000001D /* RecurrenceEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0000000000000000000001E; };
+		D0000000000000000000000F /* StartupAssetsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000010 /* StartupAssetsTests.swift */; };
+		C00000000000000000000001 /* CuenoraApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C00000000000000000000002 /* CuenoraApp.swift */; };
+		D00000000000000000000001 /* KeychainSessionStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000002 /* KeychainSessionStoreTests.swift */; };
+		E00000000000000000000001 /* AppShellTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000002 /* AppShellTests.swift */; };
+		E0000000000000000000000D /* AccountsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0000000000000000000000E /* AccountsTests.swift */; };
+		E0000000000000000000000F /* RecordingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000010 /* RecordingTests.swift */; };
+		E00000000000000000000011 /* RecurrenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000012 /* RecurrenceTests.swift */; };
+		E00000000000000000000031 /* SavingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000032 /* SavingsTests.swift */; };
+		F00000000000000000000001 /* AppShell.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000002 /* AppShell.swift */; };
+		F00000000000000000000003 /* CuenoraTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000004 /* CuenoraTheme.swift */; };
+		F00000000000000000000005 /* Fonts in Resources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000006 /* Fonts */; };
+		F00000000000000000000007 /* Authentication.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000008 /* Authentication.swift */; };
+		F00000000000000000000009 /* AuthenticationForm.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000010 /* AuthenticationForm.swift */; };
+		F00000000000000000000011 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000012 /* Assets.xcassets */; };
+		F00000000000000000000013 /* FirstAccount.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000014 /* FirstAccount.swift */; };
+		F00000000000000000000015 /* Accounts.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000016 /* Accounts.swift */; };
+		F00000000000000000000017 /* Recording.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000018 /* Recording.swift */; };
+		F00000000000000000000019 /* TransactionHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0000000000000000000001A /* TransactionHistory.swift */; };
+		F0000000000000000000001B /* Recurrence.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0000000000000000000001C /* Recurrence.swift */; };
+		F0000000000000000000001D /* RecurrenceEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0000000000000000000001E /* RecurrenceEditor.swift */; };
+		F00000000000000000000031 /* Savings.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000032 /* Savings.swift */; };
+		F00000000000000000000033 /* Dashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000034 /* Dashboard.swift */; };
+		F00000000000000000000035 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000036 /* AppIcon.icon */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
-		D0000000000000000000000C /* App proxy */ = {
+		D0000000000000000000000C /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = C0000000000000000000000D /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = C00000000000000000000008;
 			remoteInfo = Cuenora;
 		};
-		E0000000000000000000000C /* UI test app proxy */ = {
+		E0000000000000000000000C /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = C0000000000000000000000D;
+			containerPortal = C0000000000000000000000D /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = C00000000000000000000008;
 			remoteInfo = Cuenora;
@@ -53,34 +50,17 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		C00000000000000000000002 /* CuenoraApp.swift */ = {
-			isa = PBXFileReference;
-			lastKnownFileType = sourcecode.swift;
-			path = CuenoraApp.swift;
-			sourceTree = "<group>";
-		};
-		C00000000000000000000003 /* Cuenora.app */ = {
-			isa = PBXFileReference;
-			explicitFileType = wrapper.application;
-			includeInIndex = 0;
-			path = Cuenora.app;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		D00000000000000000000002 /* KeychainSessionStoreTests.swift */ = {
-			isa = PBXFileReference;
-			lastKnownFileType = sourcecode.swift;
-			path = KeychainSessionStoreTests.swift;
-			sourceTree = "<group>";
-		};
-		D00000000000000000000003 /* CuenoraSessionTests.xctest */ = {
-			isa = PBXFileReference;
-			explicitFileType = wrapper.cfbundle;
-			includeInIndex = 0;
-			path = CuenoraSessionTests.xctest;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
+		D00000000000000000000010 /* StartupAssetsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StartupAssetsTests.swift; sourceTree = "<group>"; };
+		C00000000000000000000002 /* CuenoraApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CuenoraApp.swift; sourceTree = "<group>"; };
+		C00000000000000000000003 /* Cuenora.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Cuenora.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		D00000000000000000000002 /* KeychainSessionStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainSessionStoreTests.swift; sourceTree = "<group>"; };
+		D00000000000000000000003 /* CuenoraSessionTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CuenoraSessionTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		E00000000000000000000002 /* AppShellTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppShellTests.swift; sourceTree = "<group>"; };
 		E00000000000000000000003 /* CuenoraUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CuenoraUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		E0000000000000000000000E /* AccountsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountsTests.swift; sourceTree = "<group>"; };
+		E00000000000000000000010 /* RecordingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingTests.swift; sourceTree = "<group>"; };
+		E00000000000000000000012 /* RecurrenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecurrenceTests.swift; sourceTree = "<group>"; };
+		E00000000000000000000032 /* SavingsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavingsTests.swift; sourceTree = "<group>"; };
 		F00000000000000000000002 /* AppShell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppShell.swift; sourceTree = "<group>"; };
 		F00000000000000000000004 /* CuenoraTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CuenoraTheme.swift; sourceTree = "<group>"; };
 		F00000000000000000000006 /* Fonts */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Fonts; sourceTree = "<group>"; };
@@ -88,30 +68,29 @@
 		F00000000000000000000010 /* AuthenticationForm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthenticationForm.swift; sourceTree = "<group>"; };
 		F00000000000000000000012 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		F00000000000000000000014 /* FirstAccount.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirstAccount.swift; sourceTree = "<group>"; };
-		E0000000000000000000000E /* AccountsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountsTests.swift; sourceTree = "<group>"; };
-		E00000000000000000000010 /* RecordingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingTests.swift; sourceTree = "<group>"; };
-		E00000000000000000000012 /* RecurrenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecurrenceTests.swift; sourceTree = "<group>"; };
-		E00000000000000000000032 /* SavingsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavingsTests.swift; sourceTree = "<group>"; };
 		F00000000000000000000016 /* Accounts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Accounts.swift; sourceTree = "<group>"; };
 		F00000000000000000000018 /* Recording.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Recording.swift; sourceTree = "<group>"; };
 		F0000000000000000000001A /* TransactionHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransactionHistory.swift; sourceTree = "<group>"; };
 		F0000000000000000000001C /* Recurrence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Recurrence.swift; sourceTree = "<group>"; };
+		F0000000000000000000001E /* RecurrenceEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecurrenceEditor.swift; sourceTree = "<group>"; };
 		F00000000000000000000032 /* Savings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Savings.swift; sourceTree = "<group>"; };
 		F00000000000000000000034 /* Dashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Dashboard.swift; sourceTree = "<group>"; };
-		F0000000000000000000001E /* RecurrenceEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecurrenceEditor.swift; sourceTree = "<group>"; };
+		F00000000000000000000036 /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = AppIcon.icon; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		C00000000000000000000004 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
-			files = ();
+			files = (
+			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		D00000000000000000000004 /* Test frameworks */ = {
+		D00000000000000000000004 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
-			files = ();
+			files = (
+			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
@@ -145,6 +124,7 @@
 				F00000000000000000000004 /* CuenoraTheme.swift */,
 				F00000000000000000000006 /* Fonts */,
 				F00000000000000000000012 /* Assets.xcassets */,
+				F00000000000000000000036 /* AppIcon.icon */,
 			);
 			path = Cuenora;
 			sourceTree = "<group>";
@@ -161,13 +141,22 @@
 		};
 		D00000000000000000000005 /* CuenoraSessionTests */ = {
 			isa = PBXGroup;
-			children = (D00000000000000000000002 /* KeychainSessionStoreTests.swift */);
+			children = (
+				D00000000000000000000002 /* KeychainSessionStoreTests.swift */,
+				D00000000000000000000010 /* StartupAssetsTests.swift */,
+			);
 			path = CuenoraSessionTests;
 			sourceTree = "<group>";
 		};
 		E00000000000000000000005 /* CuenoraUITests */ = {
 			isa = PBXGroup;
-			children = (E00000000000000000000002 /* AppShellTests.swift */, E0000000000000000000000E /* AccountsTests.swift */, E00000000000000000000010 /* RecordingTests.swift */, E00000000000000000000012 /* RecurrenceTests.swift */, E00000000000000000000032 /* SavingsTests.swift */);
+			children = (
+				E00000000000000000000002 /* AppShellTests.swift */,
+				E0000000000000000000000E /* AccountsTests.swift */,
+				E00000000000000000000010 /* RecordingTests.swift */,
+				E00000000000000000000012 /* RecurrenceTests.swift */,
+				E00000000000000000000032 /* SavingsTests.swift */,
+			);
 			path = CuenoraUITests;
 			sourceTree = "<group>";
 		};
@@ -176,15 +165,17 @@
 /* Begin PBXNativeTarget section */
 		C00000000000000000000008 /* Cuenora */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = C00000000000000000000009 /* Target configurations */;
+			buildConfigurationList = C00000000000000000000009 /* Build configuration list for PBXNativeTarget "Cuenora" */;
 			buildPhases = (
 				C0000000000000000000000A /* Build shared framework */,
 				C0000000000000000000000B /* Sources */,
 				C00000000000000000000004 /* Frameworks */,
 				C0000000000000000000000C /* Resources */,
 			);
-			buildRules = ();
-			dependencies = ();
+			buildRules = (
+			);
+			dependencies = (
+			);
 			name = Cuenora;
 			productName = Cuenora;
 			productReference = C00000000000000000000003 /* Cuenora.app */;
@@ -192,13 +183,16 @@
 		};
 		D00000000000000000000008 /* CuenoraSessionTests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = D00000000000000000000009 /* Test configurations */;
+			buildConfigurationList = D00000000000000000000009 /* Build configuration list for PBXNativeTarget "CuenoraSessionTests" */;
 			buildPhases = (
-				D00000000000000000000006 /* Test sources */,
-				D00000000000000000000004 /* Test frameworks */,
+				D00000000000000000000006 /* Sources */,
+				D00000000000000000000004 /* Frameworks */,
 			);
-			buildRules = ();
-			dependencies = (D00000000000000000000007 /* App dependency */);
+			buildRules = (
+			);
+			dependencies = (
+				D00000000000000000000007 /* PBXTargetDependency */,
+			);
 			name = CuenoraSessionTests;
 			productName = CuenoraSessionTests;
 			productReference = D00000000000000000000003 /* CuenoraSessionTests.xctest */;
@@ -206,13 +200,18 @@
 		};
 		E00000000000000000000008 /* CuenoraUITests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = E00000000000000000000009;
-			buildPhases = (E00000000000000000000006 /* UI test sources */);
-			buildRules = ();
-			dependencies = (E00000000000000000000007 /* UI test app dependency */);
+			buildConfigurationList = E00000000000000000000009 /* Build configuration list for PBXNativeTarget "CuenoraUITests" */;
+			buildPhases = (
+				E00000000000000000000006 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				E00000000000000000000007 /* PBXTargetDependency */,
+			);
 			name = CuenoraUITests;
 			productName = CuenoraUITests;
-			productReference = E00000000000000000000003;
+			productReference = E00000000000000000000003 /* CuenoraUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
 /* End PBXNativeTarget section */
@@ -224,7 +223,7 @@
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 2720;
 			};
-			buildConfigurationList = C0000000000000000000000E /* Project configurations */;
+			buildConfigurationList = C0000000000000000000000E /* Build configuration list for PBXProject "Cuenora" */;
 			compatibilityVersion = "Xcode 14.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
@@ -251,6 +250,7 @@
 			files = (
 				F00000000000000000000005 /* Fonts in Resources */,
 				F00000000000000000000011 /* Assets.xcassets in Resources */,
+				F00000000000000000000035 /* AppIcon.icon in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -261,10 +261,13 @@
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
-			files = ();
-			inputPaths = ();
+			files = (
+			);
+			inputPaths = (
+			);
 			name = "Build shared framework";
-			outputPaths = ();
+			outputPaths = (
+			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "set -eu\nif [ \"${OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED:-NO}\" = \"YES\" ]; then\n    exit 0\nfi\ncd \"$SRCROOT/..\"\n./gradlew --no-daemon :shared:embedAndSignAppleFrameworkForXcode\n";
@@ -292,30 +295,39 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		D00000000000000000000006 /* Test sources */ = {
+		D00000000000000000000006 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
-			files = (D00000000000000000000001 /* KeychainSessionStoreTests.swift in Sources */);
+			files = (
+				D00000000000000000000001 /* KeychainSessionStoreTests.swift in Sources */,
+				D0000000000000000000000F /* StartupAssetsTests.swift in Sources */,
+			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		E00000000000000000000006 /* UI test sources */ = {
+		E00000000000000000000006 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
-			files = (E00000000000000000000001 /* AppShellTests.swift in Sources */, E0000000000000000000000D /* AccountsTests.swift in Sources */, E0000000000000000000000F /* RecordingTests.swift in Sources */, E00000000000000000000011 /* RecurrenceTests.swift in Sources */, E00000000000000000000031 /* SavingsTests.swift in Sources */);
+			files = (
+				E00000000000000000000001 /* AppShellTests.swift in Sources */,
+				E0000000000000000000000D /* AccountsTests.swift in Sources */,
+				E0000000000000000000000F /* RecordingTests.swift in Sources */,
+				E00000000000000000000011 /* RecurrenceTests.swift in Sources */,
+				E00000000000000000000031 /* SavingsTests.swift in Sources */,
+			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
-		D00000000000000000000007 /* App dependency */ = {
+		D00000000000000000000007 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = C00000000000000000000008 /* Cuenora */;
-			targetProxy = D0000000000000000000000C /* App proxy */;
+			targetProxy = D0000000000000000000000C /* PBXContainerItemProxy */;
 		};
-		E00000000000000000000007 /* UI test app dependency */ = {
+		E00000000000000000000007 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = C00000000000000000000008;
-			targetProxy = E0000000000000000000000C;
+			target = C00000000000000000000008 /* Cuenora */;
+			targetProxy = E0000000000000000000000C /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -357,8 +369,8 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Cuenora/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Cuenora;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				MARKETING_VERSION = 0.1.0;
@@ -368,6 +380,7 @@
 					CuenoraShared,
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = org.cuenora.ios;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				PRODUCT_NAME = Cuenora;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SWIFT_VERSION = 5.0;
@@ -388,8 +401,8 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Cuenora/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Cuenora;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				MARKETING_VERSION = 0.1.0;
@@ -399,6 +412,7 @@
 					CuenoraShared,
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = org.cuenora.ios;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				PRODUCT_NAME = Cuenora;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SWIFT_VERSION = 5.0;
@@ -417,7 +431,7 @@
 				);
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				OTHER_SWIFT_FLAGS = ("$(inherited)", "-Xfrontend", "-disable-autolink-framework", "-Xfrontend", CuenoraShared);
+				OTHER_SWIFT_FLAGS = "$(inherited) -Xfrontend -disable-autolink-framework -Xfrontend CuenoraShared";
 				PRODUCT_BUNDLE_IDENTIFIER = org.cuenora.ios.sessiontests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -439,7 +453,7 @@
 				);
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				OTHER_SWIFT_FLAGS = ("$(inherited)", "-Xfrontend", "-disable-autolink-framework", "-Xfrontend", CuenoraShared);
+				OTHER_SWIFT_FLAGS = "$(inherited) -Xfrontend -disable-autolink-framework -Xfrontend CuenoraShared";
 				PRODUCT_BUNDLE_IDENTIFIER = org.cuenora.ios.sessiontests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -483,7 +497,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		C00000000000000000000009 /* Target configurations */ = {
+		C00000000000000000000009 /* Build configuration list for PBXNativeTarget "Cuenora" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				C00000000000000000000011 /* Debug */,
@@ -492,7 +506,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		C0000000000000000000000E /* Project configurations */ = {
+		C0000000000000000000000E /* Build configuration list for PBXProject "Cuenora" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				C0000000000000000000000F /* Debug */,
@@ -501,7 +515,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		D00000000000000000000009 /* Test configurations */ = {
+		D00000000000000000000009 /* Build configuration list for PBXNativeTarget "CuenoraSessionTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				D0000000000000000000000A /* Debug */,
@@ -510,9 +524,12 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		E00000000000000000000009 /* UI test configurations */ = {
+		E00000000000000000000009 /* Build configuration list for PBXNativeTarget "CuenoraUITests" */ = {
 			isa = XCConfigurationList;
-			buildConfigurations = (E0000000000000000000000A, E0000000000000000000000B);
+			buildConfigurations = (
+				E0000000000000000000000A /* Debug */,
+				E0000000000000000000000B /* Release */,
+			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
