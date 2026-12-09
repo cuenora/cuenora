@@ -11,8 +11,8 @@ Runners: offline shared Gradle Android-host/iOS simulator targets and native XCT
 
 ## Tasks
 
-- [ ] T1 — S1–S3: owner-scoped Keychain journal and iOS savings bridge; inline (single prerequisite), `a6826a8`; shared checks passed, native and independent verification pending. Risk: items 2/4.
-- [ ] T2 — S1–S4: native routes, forms, estimates, receipt and simulator proof; inline (depends on T1); in verification, commit pending. Risk: item 4 (native signed-in state and recovery ordering).
+- [x] T1 — S1–S3: owner-scoped Keychain journal and iOS savings bridge; inline (single prerequisite), `a6826a8`; shared, native recovery, and independent verification passed. Risk: items 2/4.
+- [x] T2 — S1–S4: native routes, forms, estimates, receipt and simulator proof; inline (depends on T1); `0d148e8`; native and targeted recheck passed. Risk: item 4 (native signed-in state and recovery ordering).
 
 ## Log
 
@@ -22,3 +22,4 @@ Runners: offline shared Gradle Android-host/iOS simulator targets and native XCT
 - L4: The shared iOS compile and both offline suites passed: 255 Android-host and 264 iOS simulator tests, including 13 savings tests on each target.
 - L5: Scoped XCTest rerun passed the overview, reviewed terms/rates, Home forecast, and original receipt recovery. Earlier forecast check reached the correct payout and read-only assertions but attempted to query the posted-balance row while it was offscreen; the harness now scrolls back before asserting it.
 - L6: Independent verification found that navigating during an authenticated savings read could cancel inline token rotation. The new iOS bridge probe failed on premature cancellation, then passed after selections were coalesced without cancelling the active read or write. The verifier rechecked the same blocker and found it resolved.
+- L7: Final shared runs passed 255 Android-host and 265 iOS simulator tests. Final corrected bridge re-passed the native receipt recovery; repository validation, Xcode project syntax and Git whitespace checks passed. Marked only P12.10 complete, local branch only.
