@@ -1,0 +1,34 @@
+name: Improvement proposal
+description: Propose a feature, test coverage, documentation, or other project improvement.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Search existing issues and pull requests before proposing a change. Do not include credentials or real personal or financial data. Follow the [security policy](https://github.com/cuenora/cuenora/blob/main/SECURITY.md) for suspected vulnerabilities.
+  - type: textarea
+    id: motivation
+    attributes:
+      label: Problem or coverage gap
+      description: Explain what is missing and why it matters.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Proposed change
+      description: Describe the intended scope and any important edge cases.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: List the outcomes that must be true and how they can be verified.
+    validations:
+      required: true
+  - type: input
+    id: roadmap
+    attributes:
+      label: Roadmap task
+      description: Include the task ID or link if this proposal is already in the master plan.
+      placeholder: "P12.12"

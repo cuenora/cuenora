@@ -16,7 +16,7 @@ Cuenora is an early-stage, non-commercial, open-source personal finance project.
 
 ### Report a bug
 
-Use [GitHub Issues](https://github.com/cuenora/cuenora/issues) and include:
+Choose **Bug report** in the [issue chooser](https://github.com/cuenora/cuenora/issues/new/choose) and include:
 
 - A concise description of the problem.
 - Steps to reproduce it, when possible.
@@ -28,11 +28,11 @@ If a component has not been implemented yet, describe the problem as a proposal 
 
 ### Suggest a feature
 
-Explain the user problem, the proposed behavior, and any important edge cases. For financial features, consider multiple accounts, currencies, dates, rounding, cancellations, and the difference between planned and completed transactions.
+Choose **Improvement proposal** in the [issue chooser](https://github.com/cuenora/cuenora/issues/new/choose). Explain the user problem, the proposed behavior, and any important edge cases. For financial features, consider multiple accounts, currencies, dates, rounding, cancellations, and the difference between planned and completed transactions.
 
 ### Improve documentation or tests
 
-Documentation fixes, reproducible test cases, and clearer examples are valuable contributions, especially while the project is being established.
+Use **Improvement proposal** for documentation and test coverage gaps. Include the roadmap task ID if one exists.
 
 ## Pull request workflow
 
